@@ -416,11 +416,12 @@ details.panel summary::-webkit-details-marker{display:none}
 
 <script>
 /* ===================== Version ===================== */
-const APP_VERSION="4.0";
+const APP_VERSION="4.1";
 /* Ausführung: "app" (PWA auf GitHub), "offline" (Einzeldatei), "vorschau" (Claude-Testbühne). Wird beim Bauen gesetzt. */
 const BUILD="app";
 const BUILD_LABEL={app:"APP",offline:"OFFLINE-DATEI",vorschau:"VORSCHAU"}[BUILD]||"ENTWICKLUNG";
 const VERSION_LOG=[
+  ["4.1","30.11.2026","App-Icon für Android korrigiert: Uhr und Sonne bleiben vollständig sichtbar."],
   ["4.0","30.11.2026","Installierbare App (PWA) mit Icon, offline nutzbar, Update-Hinweis. Daneben weiter die Offline-Datei. Ausführung oben im Titelbild sichtbar."],
   ["3.9","30.11.2026","Tracks lassen sich verschieben. Zeitstrahl in Blöcke unterteilt, mit Restzeit des Blocks und Position in der Session, auch im Querformat."],
   ["3.8","30.11.2026","Neues Bild für Stehendes Rudern. Filter „Noch in keiner Session“ in der Übungsdatenbank."],
