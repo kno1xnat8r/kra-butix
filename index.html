@@ -416,11 +416,12 @@ details.panel summary::-webkit-details-marker{display:none}
 
 <script>
 /* ===================== Version ===================== */
-const APP_VERSION="4.2";
+const APP_VERSION="4.3";
 /* Ausführung: "app" (PWA auf GitHub), "offline" (Einzeldatei), "vorschau" (Claude-Testbühne). Wird beim Bauen gesetzt. */
 const BUILD="app";
 const BUILD_LABEL={app:"APP",offline:"OFFLINE-DATEI",vorschau:"VORSCHAU"}[BUILD]||"ENTWICKLUNG";
 const VERSION_LOG=[
+  ["4.3","30.11.2026","iPad/iPhone: Musikdateien und Sicherungen lassen sich in der Dateiauswahl wieder anwählen (waren ausgegraut)."],
   ["4.2","30.11.2026","Vorlauf und Reihenfolge der Tracks werden gemerkt und in der Sicherungsdatei gespeichert. Nach dem Laden einer Sicherung werden sie beim Hinzufügen gleichnamiger Tracks übernommen."],
   ["4.1","30.11.2026","App-Icon für Android korrigiert: Uhr und Sonne bleiben vollständig sichtbar."],
   ["4.0","30.11.2026","Installierbare App (PWA) mit Icon, offline nutzbar, Update-Hinweis. Daneben weiter die Offline-Datei. Ausführung oben im Titelbild sichtbar."],
@@ -771,10 +772,18 @@ function renderSettings(){
   $("verLog").innerHTML=VERSION_LOG.map(([v,d,t])=>`<li><b>v${v}</b> <span class="muted small">${d}</span><br>${esc(t)}</li>`).join("");
 }
 $("musicOn").onchange=()=>{ state.settings.musicOn=$("musicOn").checked; save(); };
+/* iPad/iPhone: Safari graut bei accept="audio/*" teils echte MP3s aus. Dort ohne Filter auswählen und selbst prüfen. */
+const IS_IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+if(IS_IOS){ $("trackFile").removeAttribute("accept"); $("importFile").removeAttribute("accept"); }
+const AUDIO_EXT=/\.(mp3|m4a|aac|wav|ogg|oga|opus|flac|mp4|webm)$/i;
 $("trackFile").onchange=async()=>{
-  const files=[...$("trackFile").files]; $("trackFile").value=""; if(!files.length) return;
+  let files=[...$("trackFile").files]; $("trackFile").value=""; if(!files.length) return;
+  const bad=files.filter(f=>!(f.type.startsWith("audio/")||AUDIO_EXT.test(f.name)));
+  files=files.filter(f=>!bad.includes(f));
+  const skip=bad.length?` · keine Musikdatei, übersprungen: ${bad.map(f=>f.name).join(", ")}`:"";
+  if(!files.length){ toast("Keine Musikdatei ausgewählt"+skip); return; }
   try{ for(const [i,f] of files.entries()){ const rec={id:"t"+Date.now()+"_"+i,name:f.name.replace(/\.[^.]+$/,""),offset:DEFAULT_OFFSET,createdAt:Date.now()+i,blob:f}; await tx("readwrite",st=>st.put(rec)); }
-    await loadTracks(); const n=await applyTrackMeta(); syncTrackMeta(); renderSettings(); toast((files.length===1?"Track gespeichert":`${files.length} Tracks gespeichert`)+(n?" · gemerkter Vorlauf übernommen":"")); }
+    await loadTracks(); const n=await applyTrackMeta(); syncTrackMeta(); renderSettings(); toast((files.length===1?"Track gespeichert":`${files.length} Tracks gespeichert`)+(n?" · gemerkter Vorlauf übernommen":"")+skip); }
   catch(e){ toast("Track konnte nicht gespeichert werden. Vielleicht ist der Speicher voll."); }
 };
 $("trackList").addEventListener("change",async e=>{
