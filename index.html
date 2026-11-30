@@ -416,11 +416,12 @@ details.panel summary::-webkit-details-marker{display:none}
 
 <script>
 /* ===================== Version ===================== */
-const APP_VERSION="4.1";
+const APP_VERSION="4.2";
 /* Ausführung: "app" (PWA auf GitHub), "offline" (Einzeldatei), "vorschau" (Claude-Testbühne). Wird beim Bauen gesetzt. */
 const BUILD="app";
 const BUILD_LABEL={app:"APP",offline:"OFFLINE-DATEI",vorschau:"VORSCHAU"}[BUILD]||"ENTWICKLUNG";
 const VERSION_LOG=[
+  ["4.2","30.11.2026","Vorlauf und Reihenfolge der Tracks werden gemerkt und in der Sicherungsdatei gespeichert. Nach dem Laden einer Sicherung werden sie beim Hinzufügen gleichnamiger Tracks übernommen."],
   ["4.1","30.11.2026","App-Icon für Android korrigiert: Uhr und Sonne bleiben vollständig sichtbar."],
   ["4.0","30.11.2026","Installierbare App (PWA) mit Icon, offline nutzbar, Update-Hinweis. Daneben weiter die Offline-Datei. Ausführung oben im Titelbild sichtbar."],
   ["3.9","30.11.2026","Tracks lassen sich verschieben. Zeitstrahl in Blöcke unterteilt, mit Restzeit des Blocks und Position in der Session, auch im Querformat."],
@@ -508,7 +509,8 @@ let toastT; function toast(t){ $("toast").textContent=t; $("toast").hidden=false
 
 /* ===================== Speicher ===================== */
 const KEY="tabata-trainer-v2";   // gleicher Schlüssel wie v2, damit Sessions erhalten bleiben
-let state={sessions:[],overrides:{},settings:{skin:"miami",musicOn:true}};
+let state={sessions:[],overrides:{},settings:{skin:"miami",musicOn:true},musikTracks:[]};
+function cleanTrackMeta(l){ return (Array.isArray(l)?l:[]).filter(m=>m&&typeof m.name==="string").slice(0,50).map(m=>({nr:Math.max(1,Math.round(+m.nr||1)),name:String(m.name).slice(0,200),vorlaufSekunden:Math.max(0,Math.min(120,+m.vorlaufSekunden||0))})); }
 let storageOk=true;
 function cleanSessions(list){
   return (Array.isArray(list)?list:[]).filter(s=>s&&s.id&&s.name&&Array.isArray(s.blocks)).slice(0,MAX_SESSIONS)
@@ -517,7 +519,7 @@ function cleanSessions(list){
 function cleanOverrides(o){ const r={}; for(const [k,v] of Object.entries(o||{})) if(EX_BASE[k]&&v&&typeof v==="object") r[k]=v; return r; }
 function load(){
   try{ const raw=localStorage.getItem(KEY); if(raw){ const d=JSON.parse(raw);
-    state={sessions:cleanSessions(d.sessions),overrides:cleanOverrides(d.overrides),settings:{skin:d.settings?.skin==="sunset"?"sunset":"miami",musicOn:d.settings?.musicOn!==false}}; } }
+    state={sessions:cleanSessions(d.sessions),overrides:cleanOverrides(d.overrides),settings:{skin:d.settings?.skin==="sunset"?"sunset":"miami",musicOn:d.settings?.musicOn!==false},musikTracks:cleanTrackMeta(d.musikTracks)}; } }
   catch(e){ storageOk=false; }
 }
 function save(){ try{ localStorage.setItem(KEY,JSON.stringify(state)); return true; }catch(e){ storageOk=false; toast("Speichern im Browser nicht möglich. Bitte Sicherung als Datei anlegen."); return false; } }
@@ -738,6 +740,21 @@ async function loadTracks(){
   catch(e){ tracks=[]; $("musicNote").textContent="Dieser Browser erlaubt keinen Musikspeicher."; }
 }
 const musicActive=()=>state.settings.musicOn&&tracks.length>0;
+/* Vorlauf und Reihenfolge der Tracks werden zusätzlich (nach Dateiname) im App-Speicher und in der Sicherung gemerkt */
+function syncTrackMeta(){
+  const byName=new Map(state.musikTracks.map(m=>[m.name,m]));
+  tracks.forEach((t,i)=>byName.set(t.name,{nr:i+1,name:t.name,vorlaufSekunden:t.offset}));
+  state.musikTracks=[...byName.values()].sort((a,b)=>a.nr-b.nr); save();
+}
+async function applyTrackMeta(){
+  const meta=new Map(state.musikTracks.map(m=>[m.name,m])); let n=0;
+  const sorted=[...tracks].sort((a,b)=>{ const ma=meta.get(a.name), mb=meta.get(b.name);
+    return (ma?ma.nr:1e6+a.createdAt)-(mb?mb.nr:1e6+b.createdAt); });
+  const base=Date.now();
+  for(const [i,t] of sorted.entries()){ const m=meta.get(t.name); if(m){ t.offset=m.vorlaufSekunden; n++; } t.createdAt=base+i;
+    await tx("readwrite",st=>st.put({id:t.id,name:t.name,offset:t.offset,createdAt:t.createdAt,blob:t.blob})); }
+  await loadTracks(); return n;
+}
 let testAudio=null, testingId=null;
 function renderSettings(){
   applySkin();
@@ -748,6 +765,8 @@ function renderSettings(){
       <label>Vorlauf <input type="number" inputmode="decimal" step="0.1" min="0" max="120" value="${t.offset}" data-off aria-label="Vorlauf in Sekunden für ${esc(t.name)}"> s</label>
       <span class="confirm" style="justify-content:flex-end"><button class="btn ghost" type="button" data-del>Entfernen</button></span></div>`).join("")
     :'<p class="small muted">Noch keine Tracks. Ohne Musik piept die App wie gewohnt.</p>';
+  const have=new Set(tracks.map(t=>t.name)), missing=state.musikTracks.filter(m=>!have.has(m.name));
+  $("musicNote").innerHTML=(missing.length?`<strong>Gemerkt, aber noch nicht hinzugefügt:</strong><br>${missing.map(m=>`${m.nr}. ${esc(m.name)} · Vorlauf ${m.vorlaufSekunden} s`).join("<br>")}<br>Füge die Datei mit genau diesem Namen hinzu, dann werden Vorlauf und Platz übernommen.<br><br>`:"")+"Vorlauf und Reihenfolge stehen auch in der Sicherungsdatei (Abschnitt „musikTracks“). Die Musikdateien selbst nicht.";
   $("verNum").textContent=APP_VERSION; $("verDate").textContent=VERSION_LOG[0][1];
   $("verLog").innerHTML=VERSION_LOG.map(([v,d,t])=>`<li><b>v${v}</b> <span class="muted small">${d}</span><br>${esc(t)}</li>`).join("");
 }
@@ -755,13 +774,13 @@ $("musicOn").onchange=()=>{ state.settings.musicOn=$("musicOn").checked; save();
 $("trackFile").onchange=async()=>{
   const files=[...$("trackFile").files]; $("trackFile").value=""; if(!files.length) return;
   try{ for(const [i,f] of files.entries()){ const rec={id:"t"+Date.now()+"_"+i,name:f.name.replace(/\.[^.]+$/,""),offset:DEFAULT_OFFSET,createdAt:Date.now()+i,blob:f}; await tx("readwrite",st=>st.put(rec)); }
-    await loadTracks(); renderSettings(); toast(files.length===1?"Track gespeichert":`${files.length} Tracks gespeichert`); }
+    await loadTracks(); const n=await applyTrackMeta(); syncTrackMeta(); renderSettings(); toast((files.length===1?"Track gespeichert":`${files.length} Tracks gespeichert`)+(n?" · gemerkter Vorlauf übernommen":"")); }
   catch(e){ toast("Track konnte nicht gespeichert werden. Vielleicht ist der Speicher voll."); }
 };
 $("trackList").addEventListener("change",async e=>{
   if(!e.target.matches("[data-off]")) return; const id=e.target.closest("[data-id]").dataset.id, t=tracks.find(x=>x.id===id);
   const v=Math.max(0,Math.min(120,parseFloat(String(e.target.value).replace(",","."))||0)); t.offset=v; e.target.value=v;
-  try{ await tx("readwrite",st=>st.put({id:t.id,name:t.name,offset:v,createdAt:t.createdAt,blob:t.blob})); toast("Vorlauf gespeichert"); }catch(err){ toast("Speichern fehlgeschlagen"); }
+  try{ await tx("readwrite",st=>st.put({id:t.id,name:t.name,offset:v,createdAt:t.createdAt,blob:t.blob})); syncTrackMeta(); toast("Vorlauf gespeichert"); }catch(err){ toast("Speichern fehlgeschlagen"); }
 });
 $("trackList").addEventListener("click",async e=>{
   const row=e.target.closest("[data-id]"); if(!row) return; const id=row.dataset.id, t=tracks.find(x=>x.id===id);
@@ -770,7 +789,7 @@ $("trackList").addEventListener("click",async e=>{
     const a=tracks[i], b=tracks[j], ca=a.createdAt; a.createdAt=b.createdAt; b.createdAt=ca;
     if(a.createdAt===b.createdAt) b.createdAt+= (j>i?-1:1);
     try{ await tx("readwrite",st=>{ st.put({id:a.id,name:a.name,offset:a.offset,createdAt:a.createdAt,blob:a.blob}); return st.put({id:b.id,name:b.name,offset:b.offset,createdAt:b.createdAt,blob:b.blob}); });
-      await loadTracks(); renderSettings(); }catch(err){ toast("Verschieben fehlgeschlagen"); }
+      await loadTracks(); syncTrackMeta(); renderSettings(); }catch(err){ toast("Verschieben fehlgeschlagen"); }
     return; }
   if(e.target.matches("[data-test]")){
     if(testingId===id){ testAudio?.pause(); testingId=null; }
@@ -786,7 +805,8 @@ $("trackList").addEventListener("click",async e=>{
 
 /* ===================== Sicherung ===================== */
 $("exportBtn").onclick=async()=>{
-  const data=JSON.stringify({app:"tabata-trainer",appVersion:APP_VERSION,version:3,exportedAt:new Date().toISOString(),...state},null,1);
+  syncTrackMeta();
+  const data=JSON.stringify({app:"tabata-trainer",appVersion:APP_VERSION,version:4,exportedAt:new Date().toISOString(),musikTracks:state.musikTracks,sessions:state.sessions,overrides:state.overrides,settings:state.settings},null,1);
   const d=new Date(), name=`tabata-sicherung-v${APP_VERSION}-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}.json`;
   if(window.claude&&window.claude.use){ let dl=null; try{ dl=await window.claude.use("downloads"); }catch(e){}
     if(dl){ try{ await dl.save({filename:name,data}); toast("Sicherung gespeichert"); }catch(e){ toast("Sicherung wurde nicht gespeichert."); } return; } }
@@ -796,10 +816,11 @@ $("exportBtn").onclick=async()=>{
 $("importFile").onchange=async()=>{
   const f=$("importFile").files[0]; $("importFile").value=""; if(!f) return;
   try{ const d=JSON.parse(await f.text()); if(d.app!=="tabata-trainer"||!Array.isArray(d.sessions)) throw 0;
-    const sessions=cleanSessions(d.sessions), overrides=cleanOverrides(d.overrides), settings={skin:d.settings?.skin==="sunset"?"sunset":"miami",musicOn:d.settings?.musicOn!==false};
+    const sessions=cleanSessions(d.sessions), overrides=cleanOverrides(d.overrides), settings={skin:d.settings?.skin==="sunset"?"sunset":"miami",musicOn:d.settings?.musicOn!==false}, musikTracks=cleanTrackMeta(d.musikTracks);
     const box=$("importConfirm"); box.hidden=false;
-    box.innerHTML=`<span>${sessions.length} Sessions aus v${esc(d.appVersion||"2.x")} laden und die aktuellen ersetzen?</span><button class="btn danger" type="button" id="impYes">Ersetzen</button><button class="btn ghost" type="button" id="impNo">Abbrechen</button>`;
-    $("impYes").onclick=()=>{ state={sessions,overrides,settings}; save(); box.hidden=true; applySkin(); renderSessions(); renderSettings(); toast("Sicherung geladen"); };
+    box.innerHTML=`<span>${sessions.length} Sessions${musikTracks.length?` und ${musikTracks.length} Track-Einstellungen`:""} aus v${esc(d.appVersion||"2.x")} laden und die aktuellen ersetzen?</span><button class="btn danger" type="button" id="impYes">Ersetzen</button><button class="btn ghost" type="button" id="impNo">Abbrechen</button>`;
+    $("impYes").onclick=async()=>{ state={sessions,overrides,settings,musikTracks:musikTracks.length?musikTracks:state.musikTracks}; save(); box.hidden=true; applySkin(); renderSessions();
+      let n=0; try{ n=await applyTrackMeta(); }catch(e){} syncTrackMeta(); renderSettings(); toast("Sicherung geladen"+(n?` · Vorlauf für ${n} Tracks übernommen`:"")); };
     $("impNo").onclick=()=>{ box.hidden=true; };
   }catch(e){ toast("Diese Datei ist keine gültige Sicherung des Tabata Trainers."); }
 };
@@ -957,7 +978,7 @@ if(BUILD==="app"&&"serviceWorker" in navigator){
 if(BUILD==="vorschau") $("buildTag").hidden=false;
 
 load(); applySkin(); renderSessions();
-loadTracks().then(()=>{ if(!$("viewSettings").hidden) renderSettings(); });
+loadTracks().then(()=>{ if(tracks.length) syncTrackMeta(); if(!$("viewSettings").hidden) renderSettings(); });
 try{ const t=sessionStorage.getItem("tab"); if(t&&t!=="sessions") showTab(t); }catch(e){}
 if(!storageOk) toast("Dieser Browser erlaubt kein Speichern. Eigene Sessions gehen beim Schließen verloren.");
 </script>
