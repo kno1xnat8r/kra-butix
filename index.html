@@ -319,6 +319,7 @@ details.panel summary::-webkit-details-marker{display:none}
 
   <details class="panel">
     <summary class="between"><h3>Version <span id="verNum"></span></h3><span class="small muted" id="verDate"></span></summary>
+    <div class="row" id="updRow" hidden><button class="btn ghost" type="button" id="updCheck">Nach Updates suchen</button><span class="small muted" id="updInfo"></span></div>
     <ul class="vlog" id="verLog"></ul>
   </details>
 </main>
@@ -416,11 +417,12 @@ details.panel summary::-webkit-details-marker{display:none}
 
 <script>
 /* ===================== Version ===================== */
-const APP_VERSION="4.3";
+const APP_VERSION="4.4";
 /* Ausführung: "app" (PWA auf GitHub), "offline" (Einzeldatei), "vorschau" (Claude-Testbühne). Wird beim Bauen gesetzt. */
 const BUILD="app";
 const BUILD_LABEL={app:"APP",offline:"OFFLINE-DATEI",vorschau:"VORSCHAU"}[BUILD]||"ENTWICKLUNG";
 const VERSION_LOG=[
+  ["4.4","30.11.2026","Musik ohne regelmäßige Aussetzer auf dem iPad: Video gegen das Abdunkeln nur noch, wenn die Bildschirm-Sperre nicht klappt. Musik wird seltener nachjustiert. Neuer Knopf „Nach Updates suchen“."],
   ["4.3","30.11.2026","iPad/iPhone: Musikdateien und Sicherungen lassen sich in der Dateiauswahl wieder anwählen (waren ausgegraut)."],
   ["4.2","30.11.2026","Vorlauf und Reihenfolge der Tracks werden gemerkt und in der Sicherungsdatei gespeichert. Nach dem Laden einer Sicherung werden sie beim Hinzufügen gleichnamiger Tracks übernommen."],
   ["4.1","30.11.2026","App-Icon für Android korrigiert: Uhr und Sonne bleiben vollständig sichtbar."],
@@ -847,7 +849,7 @@ function showMode(){
 $("wMode").onclick=()=>{
   if(!tracks.length) return;
   W.music=!W.music;
-  if(W.music){ W.curTrack=null; syncMusic(); toast("Musik an, Pieptöne aus"); }
+  if(W.music){ W.curTrack=null; W.forceSync=true; syncMusic(); toast("Musik an, Pieptöne aus"); }
   else { audio.pause(); W.curTrack=null; toast("Pieptöne an, Musik aus"); }
   showMode();
 };
@@ -859,12 +861,14 @@ function buzz(p){ try{ navigator.vibrate&&navigator.vibrate(p);}catch(e){} }
 let wakeLock=null, awake={lock:false,video:false,api:"wakeLock" in navigator};
 /* Zwei Wege gleichzeitig: Wake-Lock-API (braucht eine "sichere" Seite) und ein Endlos-Video mit stiller Tonspur.
    Chrome/Brave halten den Bildschirm bei stummen Videos nicht wach, deshalb ist das Video nicht stummgeschaltet. */
-function keepAwake(){
-  const v=$("keepVid"); v.muted=false; v.volume=1;
-  const vp=v.play().then(()=>{ awake.video=true; }).catch(()=>{ awake.video=false; });
-  const lp=(async()=>{ try{ if(navigator.wakeLock){ wakeLock=await navigator.wakeLock.request("screen"); awake.lock=true;
-      wakeLock.addEventListener?.("release",()=>{ awake.lock=false; showAwake(); }); } }catch(e){ awake.lock=false; } })();
-  Promise.all([vp,lp]).then(showAwake);
+/* Erst die offizielle Bildschirm-Sperre. Nur wenn die nicht klappt, das Video (es kann auf iPad/iPhone die Musik stören). */
+async function keepAwake(){
+  const v=$("keepVid");
+  try{ if(navigator.wakeLock){ wakeLock=await navigator.wakeLock.request("screen"); awake.lock=true;
+      wakeLock.addEventListener?.("release",()=>{ awake.lock=false; showAwake(); }); } }catch(e){ awake.lock=false; }
+  if(awake.lock){ try{ v.pause(); }catch(e){} awake.video=false; }
+  else { v.muted=false; v.volume=1; try{ await v.play(); awake.video=true; }catch(e){ awake.video=false; } }
+  showAwake();
 }
 function releaseAwake(){ try{ wakeLock?.release(); }catch(e){} wakeLock=null; try{ $("keepVid").pause(); }catch(e){} awake.lock=false; awake.video=false; }
 function showAwake(){
@@ -908,7 +912,7 @@ function startWorkout(s){
   goTo(0,true); keepAwake();
 }
 function goTo(i,run=W.running){ W.idx=i; W.left=W.steps[i].dur; W.lastSec=null; stepChanged(); if(run) play(); else { render(); syncMusic(); } }
-function play(){ W.running=true; W.end=Date.now()+W.left*1000; clearInterval(W.timer); W.timer=setInterval(tick,100); setPlayIcon(); tick(); }
+function play(){ W.forceSync=true; W.running=true; W.end=Date.now()+W.left*1000; clearInterval(W.timer); W.timer=setInterval(tick,100); setPlayIcon(); tick(); }
 function pause(){ W.running=false; clearInterval(W.timer); W.left=Math.max(0,(W.end-Date.now())/1000); setPlayIcon(); render(); audio.pause(); }
 function tick(){
   const now=Date.now();
@@ -920,9 +924,16 @@ function syncMusic(){
   if(!W.music) return;
   const s=W.steps[W.idx], b=s.block, tBlock=elapsed()-W.blockStart[b];
   const ti=b%tracks.length, t=tracks[ti], pos=t.offset+tBlock;
-  if(W.curTrack!==ti){ W.curTrack=ti; audio.src=t.url; }
+  if(W.curTrack!==ti){ W.curTrack=ti; audio.src=t.url; W.forceSync=true; }
   if(!W.running||pos<0||(isFinite(audio.duration)&&pos>=audio.duration-0.05)){ if(!audio.paused) audio.pause(); return; }
-  if(audio.readyState>=1&&Math.abs(audio.currentTime-pos)>0.35){ try{ audio.currentTime=pos; }catch(e){} }
+  /* Sofort springen bei neuem Track, Start, Pause/Weiter, Vor/Zurück. Sonst nur, wenn die Abweichung über 1 s liegt,
+     mehrfach hintereinander gemessen wird und der letzte Sprung über 2 s her ist (Safari meldet die Position ungenau). */
+  if(audio.readyState>=1){
+    const drift=Math.abs(audio.currentTime-pos), now=Date.now();
+    if(W.forceSync){ if(drift>0.15){ try{ audio.currentTime=pos; }catch(e){} } W.forceSync=false; W.lastSeek=now; W.driftCount=0; }
+    else if(drift>1.0){ W.driftCount=(W.driftCount||0)+1; if(W.driftCount>=5&&now-(W.lastSeek||0)>2000){ try{ audio.currentTime=pos; }catch(e){} W.lastSeek=now; W.driftCount=0; } }
+    else W.driftCount=0;
+  }
   if(audio.paused) audio.play().catch(()=>{});
 }
 function nextWork(){ for(let i=W.idx+1;i<W.steps.length;i++) if(W.steps[i].type==="work") return W.steps[i]; return null; }
@@ -985,6 +996,20 @@ if(BUILD==="app"&&"serviceWorker" in navigator){
   try{ navigator.storage?.persist?.(); }catch(e){}
 }
 if(BUILD==="vorschau") $("buildTag").hidden=false;
+if(BUILD==="app"&&"serviceWorker" in navigator){
+  $("updRow").hidden=false;
+  $("updCheck").onclick=async()=>{
+    $("updInfo").textContent="Suche …";
+    try{
+      const reg=await navigator.serviceWorker.getRegistration(); await reg?.update();
+      const txt=await (await fetch("sw.js",{cache:"no-store"})).text();
+      const online=(txt.match(/tabata-v([0-9.]+)/)||[])[1]||"?";
+      if(online===APP_VERSION) $("updInfo").textContent=`Installiert: v${APP_VERSION} · aktuell`;
+      else { $("updInfo").textContent=`Installiert: v${APP_VERSION} · online: v${online}`;
+        setTimeout(()=>{ if(reg?.waiting){ waitingSW=reg.waiting; showUpdate(); } else $("updInfo").textContent+=" · wird geladen, gleich erscheint unten „Jetzt laden“"; },1500); }
+    }catch(e){ $("updInfo").textContent="Keine Verbindung. Später erneut versuchen."; }
+  };
+}
 
 load(); applySkin(); renderSessions();
 loadTracks().then(()=>{ if(tracks.length) syncTrackMeta(); if(!$("viewSettings").hidden) renderSettings(); });
