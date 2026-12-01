@@ -12,6 +12,11 @@ Dieser Zweig (`quelle`) enthält die Werkstatt der App. Die veröffentlichte App
 | `assets/` | Eingebettete Schriften (Audiowide, Orbitron) und das stille Video gegen das Abdunkeln. |
 | `pwa/icons/` | App-Icons (normal, maskable, Apple, Favicon). |
 
+## Bildnachweis
+
+Die Übungsbilder (`img2/`) und das App-Icon (`pwa/icons/`) wurden mit ChatGPT (OpenAI) erzeugt und anschließend zugeschnitten und angepasst.
+Schriften in `assets/`: Audiowide und Orbitron, beide unter der SIL Open Font License 1.1.
+
 ## Bauen
 
 ```bash
