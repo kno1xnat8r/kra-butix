@@ -229,6 +229,16 @@ details.panel summary::-webkit-details-marker{display:none}
 .cb svg{width:24px;height:24px}
 .cb.main{width:70px;height:70px;background:rgba(255,255,255,.15);box-shadow:0 0 16px rgba(255,255,255,.4)}
 .wconfirm{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(320px,86vw);background:rgba(8,0,22,.94);border:1px solid #fff;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px;z-index:5;box-shadow:0 0 30px rgba(0,0,0,.6);text-align:center}
+.wdone{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;
+  padding:calc(env(safe-area-inset-top,0px) + 20px) max(20px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 20px) max(20px,env(safe-area-inset-left,0px));
+  background:radial-gradient(90% 60% at 50% 35%,var(--work1),transparent 70%),linear-gradient(180deg,var(--prep2),#0a0418)}
+.wdone .sunmini{width:120px;height:120px;border-radius:50%;background:linear-gradient(180deg,var(--sun2),var(--sun1));filter:drop-shadow(0 0 24px var(--glow));
+  -webkit-mask:linear-gradient(#000 0 58%,transparent 58% 63%,#000 63% 72%,transparent 72% 78%,#000 78% 85%,transparent 85%);mask:linear-gradient(#000 0 58%,transparent 58% 63%,#000 63% 72%,transparent 72% 78%,#000 78% 85%,transparent 85%)}
+.wdone h2{font-family:var(--f-display);font-size:clamp(2.2rem,10.5vw,4.2rem);color:#fff;letter-spacing:.04em;text-shadow:0 0 8px var(--a),0 0 22px var(--a),0 0 40px var(--c);text-transform:uppercase}
+.wdone .sum{font-size:1rem;opacity:.95}
+.wdone .back{font-family:var(--f-tech);font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;opacity:.85;font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:no-preference){.wdone h2{animation:donepop .6s ease-out}}
+@keyframes donepop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
 .keepvid{position:absolute;left:0;bottom:0;width:16px;height:16px;opacity:.03;pointer-events:none}
 @media (orientation:landscape){
   #workout{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,34%);grid-template-rows:auto auto auto auto auto 1fr auto;
@@ -402,6 +412,7 @@ details.panel summary::-webkit-details-marker{display:none}
     <button class="cb main" id="wPlay" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" fill="currentColor" id="wPlayIcon"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
     <button class="cb" id="wNextBtn" type="button" aria-label="Weiter"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
   </div>
+  <div class="wdone" id="wDone" hidden><div class="sunmini" aria-hidden="true"></div><h2>Geschafft!</h2><div class="sum" id="wDoneSum"></div><div class="back" id="wDoneBack"></div><button class="btn go" type="button" id="wDoneBtn">Zum Start</button></div>
   <div class="wconfirm" id="wConfirm" hidden><strong>Training beenden?</strong><div class="row" style="justify-content:center"><button class="btn danger" type="button" id="cYes">Aufgeben</button><button class="btn ghost" type="button" id="cNo" style="color:#fff;border-color:#fff">Weiter trainieren</button></div></div>
   <video class="keepvid" id="keepVid" playsinline loop preload="auto" aria-hidden="true"><source src="/*VIDEO_WEBM*/" type="video/webm"><source src="/*VIDEO_MP4*/" type="video/mp4"></video>
 </div>
@@ -413,11 +424,12 @@ details.panel summary::-webkit-details-marker{display:none}
 
 <script>
 /* ===================== Version ===================== */
-const APP_VERSION="4.5";
+const APP_VERSION="4.6";
 /* Ausführung: "app" (PWA auf GitHub), "offline" (Einzeldatei), "vorschau" (Claude-Testbühne). Wird beim Bauen gesetzt. */
 const BUILD="/*BUILD*/";
 const BUILD_LABEL={app:"APP",offline:"OFFLINE-DATEI",vorschau:"VORSCHAU"}[BUILD]||"ENTWICKLUNG";
 const VERSION_LOG=[
+  ["4.6","08.12.2026","Nach der Session erscheint „Geschafft!“, die Musik läuft 10 s weiter, dann geht es zurück zum Start."],
   ["4.5","08.12.2026","iPad: kein Zoom mehr bei schnellem Tippen. Musik startet auch bei Vorlauf unter 10 s zuverlässig. Vorlauf mit Komma eingebbar. Knopf heißt jetzt „Vorlauf prüfen“, mit Erklärung."],
   ["4.4","30.11.2026","Musik ohne regelmäßige Aussetzer auf dem iPad: Video gegen das Abdunkeln nur noch, wenn die Bildschirm-Sperre nicht klappt. Musik wird seltener nachjustiert. Neuer Knopf „Nach Updates suchen“."],
   ["4.3","30.11.2026","iPad/iPhone: Musikdateien und Sicherungen lassen sich in der Dateiauswahl wieder anwählen (waren ausgegraut)."],
@@ -971,13 +983,28 @@ function render(){
   if(W.running&&sec!==W.lastSec){ if(sec<=3&&sec>=1) beep(880,.1,.22); W.lastSec=sec; }
 }
 function setPlayIcon(){ $("wPlayIcon").innerHTML=W.running?'<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>':'<path d="M7 4v16l13-8z"/>'; $("wPlay").setAttribute("aria-label",W.running?"Pause":"Weiter"); }
-function stopWorkout(){ W.running=false; clearInterval(W.timer); audio.pause(); W.curTrack=null; $("workout").hidden=true; document.body.style.overflow=""; releaseAwake(); unlockRotation(); showUpdate(); }
-function finish(){ W.music=false; beep(1320,.2); setTimeout(()=>beep(1760,.4),220); buzz([200,100,200,100,400]); stopWorkout(); toast("Geschafft! Session beendet."); }
+function stopWorkout(){ W.running=false; clearInterval(W.timer); clearInterval(W.doneTimer); W.finished=false; $("wDone").hidden=true; try{ audio.volume=1; }catch(e){} audio.pause(); W.curTrack=null; $("workout").hidden=true; document.body.style.overflow=""; releaseAwake(); unlockRotation(); showUpdate(); }
+/* Ende: "Geschafft"-Banner, Musik läuft 10 s weiter (letzte 2 s leiser werdend), dann zurück zum Start */
+const DONE_SECONDS=10;
+function finish(){
+  clearInterval(W.timer); W.running=false; W.finished=true; W.left=0; render();
+  if(!W.music){ beep(1320,.2); setTimeout(()=>beep(1760,.4),220); }
+  buzz([200,100,200,100,400]);
+  $("wConfirm").hidden=true;
+  $("wDoneSum").textContent=`${W.sess.name} · ${W.sess.blocks.length} ${W.sess.blocks.length===1?"Block":"Blöcke"} · ${fmt(sessDuration(W.sess.blocks))} min`;
+  $("wDone").hidden=false;
+  let n=DONE_SECONDS; const show=()=>{ $("wDoneBack").textContent=`Zurück zum Start in ${n} s`; }; show();
+  clearInterval(W.doneTimer);
+  W.doneTimer=setInterval(()=>{ n--; show();
+    if(W.music&&n<=2){ try{ audio.volume=Math.max(0,n/3); }catch(e){} }
+    if(n<=0) stopWorkout(); },1000);
+}
+$("wDoneBtn").onclick=()=>stopWorkout();
 $("wPlay").onclick=()=>W.running?pause():play();
 $("wNextBtn").onclick=()=>{ if(W.idx<W.steps.length-1) goTo(W.idx+1); };
 $("wPrev").onclick=()=>{ const s=W.steps[W.idx]; goTo(s.dur-W.left>2||W.idx===0?W.idx:W.idx-1); };
 $("wSound").onclick=()=>{ soundOn=!soundOn; audio.muted=!soundOn||!!W.waitMute; $("wSoundWave").style.display=soundOn?"":"none"; $("wSound").setAttribute("aria-pressed",String(!soundOn)); $("wSound").setAttribute("aria-label",soundOn?"Ton aus":"Ton an"); };
-$("wClose").onclick=()=>{ if(W.running) pause(); $("wConfirm").hidden=false; };
+$("wClose").onclick=()=>{ if(W.finished){ stopWorkout(); return; } if(W.running) pause(); $("wConfirm").hidden=false; };
 $("cYes").onclick=()=>{ $("wConfirm").hidden=true; stopWorkout(); };
 $("cNo").onclick=()=>{ $("wConfirm").hidden=true; play(); };
 $("wPic").onclick=()=>zoom($("wImg").src,$("wImg").alt);
