@@ -40,6 +40,9 @@ html,body{margin:0;min-height:100%}
 body{background:linear-gradient(180deg,var(--bg1),var(--bg2)) fixed;background-color:var(--bg1);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.45;-webkit-tap-highlight-color:transparent}
 img{max-width:100%}
 button{font:inherit;color:inherit;cursor:pointer}
+/* iPad/iPhone: schnelles Mehrfachtippen soll nicht zoomen */
+button,label,input,select,.btn,.fbtn,.tab,.slot,.ex,summary,#workout{touch-action:manipulation}
+#workout{-webkit-user-select:none;user-select:none}
 button:disabled{opacity:.4;cursor:not-allowed}
 :focus-visible{outline:3px solid var(--b);outline-offset:2px}
 p{margin:0}
@@ -233,6 +236,16 @@ details.panel summary::-webkit-details-marker{display:none}
 .cb svg{width:24px;height:24px}
 .cb.main{width:70px;height:70px;background:rgba(255,255,255,.15);box-shadow:0 0 16px rgba(255,255,255,.4)}
 .wconfirm{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(320px,86vw);background:rgba(8,0,22,.94);border:1px solid #fff;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px;z-index:5;box-shadow:0 0 30px rgba(0,0,0,.6);text-align:center}
+.wdone{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;
+  padding:calc(env(safe-area-inset-top,0px) + 20px) max(20px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 20px) max(20px,env(safe-area-inset-left,0px));
+  background:radial-gradient(90% 60% at 50% 35%,var(--work1),transparent 70%),linear-gradient(180deg,var(--prep2),#0a0418)}
+.wdone .sunmini{width:120px;height:120px;border-radius:50%;background:linear-gradient(180deg,var(--sun2),var(--sun1));filter:drop-shadow(0 0 24px var(--glow));
+  -webkit-mask:linear-gradient(#000 0 58%,transparent 58% 63%,#000 63% 72%,transparent 72% 78%,#000 78% 85%,transparent 85%);mask:linear-gradient(#000 0 58%,transparent 58% 63%,#000 63% 72%,transparent 72% 78%,#000 78% 85%,transparent 85%)}
+.wdone h2{font-family:var(--f-display);font-size:clamp(2.2rem,10.5vw,4.2rem);color:#fff;letter-spacing:.04em;text-shadow:0 0 8px var(--a),0 0 22px var(--a),0 0 40px var(--c);text-transform:uppercase}
+.wdone .sum{font-size:1rem;opacity:.95}
+.wdone .back{font-family:var(--f-tech);font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;opacity:.85;font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:no-preference){.wdone h2{animation:donepop .6s ease-out}}
+@keyframes donepop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
 .keepvid{position:absolute;left:0;bottom:0;width:16px;height:16px;opacity:.03;pointer-events:none}
 @media (orientation:landscape){
   #workout{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,34%);grid-template-rows:auto auto auto auto auto 1fr auto;
@@ -294,7 +307,7 @@ details.panel summary::-webkit-details-marker{display:none}
   <section class="panel" aria-labelledby="muh">
     <h3 id="muh">Musik</h3>
     <label class="switch"><span>Musik im Training verwenden</span><input type="checkbox" id="musicOn"></label>
-    <p class="small muted">Pro Block spielt ein Track, passend zur Uhr der App. Hast du weniger Tracks als Blöcke, wiederholen sie sich. <strong>Vorlauf</strong> ist die Sekunde, an der im Track die erste Belastung beginnt. Solange Musik läuft, sind die Pieptöne aus.</p>
+    <p class="small muted">Pro Block spielt ein Track, passend zur Uhr der App. Hast du weniger Tracks als Blöcke, wiederholen sie sich. <strong>Vorlauf</strong> = die Sekunde im Track, an der dessen erste 20-s-Belastung beginnt (davor kommt meist ein Intro oder Countdown). Die App nutzt den Wert im Training automatisch, damit Track und App-Uhr gleichzeitig wechseln. „Vorlauf prüfen“ ist nur zum Kontrollieren. Solange Musik läuft, sind die Pieptöne aus.</p>
     <div class="list" id="trackList" style="gap:8px"></div>
     <label class="btn ghost wide" for="trackFile" style="cursor:pointer">+ Track hinzufügen</label>
     <input type="file" id="trackFile" accept="audio/*" multiple hidden>
@@ -406,6 +419,7 @@ details.panel summary::-webkit-details-marker{display:none}
     <button class="cb main" id="wPlay" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" fill="currentColor" id="wPlayIcon"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
     <button class="cb" id="wNextBtn" type="button" aria-label="Weiter"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
   </div>
+  <div class="wdone" id="wDone" hidden><div class="sunmini" aria-hidden="true"></div><h2>Geschafft!</h2><div class="sum" id="wDoneSum"></div><div class="back" id="wDoneBack"></div><button class="btn go" type="button" id="wDoneBtn">Zum Start</button></div>
   <div class="wconfirm" id="wConfirm" hidden><strong>Training beenden?</strong><div class="row" style="justify-content:center"><button class="btn danger" type="button" id="cYes">Aufgeben</button><button class="btn ghost" type="button" id="cNo" style="color:#fff;border-color:#fff">Weiter trainieren</button></div></div>
   <video class="keepvid" id="keepVid" playsinline loop preload="auto" aria-hidden="true"><source src="data:video/webm;base64,GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQRChYECGFOAZwEAAAAAAAy8EU2bdLpNu4tTq4QVSalmU6yBoU27i1OrhBZUrmtTrIHYTbuMU6uEElTDZ1OsggGETbuMU6uEHFO7a1Osggym7AEAAAAAAABZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVSalmsirXsYMPQkBNgI1MYXZmNjAuMTYuMTAwV0GNTGF2ZjYwLjE2LjEwMESJiECvUAAAAAAAFlSua0CmrgEAAAAAAAA414EBc8WIH21EWADPjb+cgQAitZyDdW5kiIEAhoVWX1ZQOIOBASPjg4QdzWUA4ImwgSC6gSCagQKuAQAAAAAAAFzXgQJzxYioZgBDs0IyKpyBACK1nIN1bmSIgQCGhkFfT1BVU1aqg2MuoFa7hATEtACDgQLhkZ+BAbWIQNdwAAAAAABiZIEQY6KTT3B1c0hlYWQBATgBwF0AAAAAABJUw2dA1nNzoGPAgGfImkWjh0VOQ09ERVJEh41MYXZmNjAuMTYuMTAwc3PWY8CLY8WIH21EWADPjb9nyKFFo4dFTkNPREVSRIeUTGF2YzYwLjMxLjEwMiBsaWJ2cHhnyKFFo4hEVVJBVElPTkSHkzAwOjAwOjA0LjAwMDAwMDAwMABzc9djwItjxYioZgBDs0IyKmfIokWjh0VOQ09ERVJEh5VMYXZjNjAuMzEuMTAyIGxpYm9wdXNnyKFFo4hEVVJBVElPTkSHkzAwOjAwOjA0LjAwODAwMDAwMAAfQ7Z1SkDngQCji4IAAIAIC+S5oLyEo6SBAACAMAIAnQEqIAAgAABHCIWFiIWEiAICAAeQ88nA/v+rUICjioIAFYAIB8azDsajioIAKYAIB8azDsajioIAPYAIB8azDsajioIAUYAIB8azDsajioIAZYAIB8azDsajioIAeYAIB8azDsajioIAjYAIB8azDsajioIAoYAIB8azDsajioIAtYAIB8azDsajioIAyYAIB8azDsajioIA3YAIB8azDsajioIA8YAIB8azDsajioIBBYAIB8azDsajioIBGYAIB8azDsajioIBLYAIB8azDsajioIBQYAIB8azDsajioIBVYAIB8azDsajioIBaYAIB8azDsajioIBfYAIB8azDsajioIBkYAIB8azDsajioIBpYAIB8azDsajioIBuYAIB8azDsajioIBzYAIB8azDsajioIB4YAIB8azDsajioIB9YAIB8azDsajlYEB9ACxAQABEBAAGAAYWC/0AAhwAKOKggIJgAgHxrMOxqOKggIdgAgHxrMOxqOKggIxgAgHxrMOxqOKggJFgAgHxrMOxqOKggJZgAgHxrMOxqOKggJtgAgHxrMOxqOKggKBgAgHxrMOxqOKggKVgAgHxrMOxqOKggKpgAgHxrMOxqOKggK9gAgHxrMOxqOKggLRgAgHxrMOxqOKggLlgAgHxrMOxqOKggL5gAgHxrMOxqOKggMNgAgHxrMOxqOKggMhgAgHxrMOxqOKggM1gAgHxrMOxqOKggNJgAgHxrMOxqOKggNdgAgHxrMOxqOKggNxgAgHxrMOxqOKggOFgAgHxrMOxqOKggOZgAgHxrMOxqOKggOtgAgHxrMOxqOKggPBgAgHxrMOxqOKggPVgAgHxrMOxqOKggPpgAgHxrMOxqOVgQPoALEBAAEQEAAYABhYL/QACHAAo4qCA/2ACAfGsw7Go4qCBBGACAfGsw7Go4qCBCWACAfGsw7Go4qCBDmACAfGsw7Go4qCBE2ACAfGsw7Go4qCBGGACAfGsw7Go4qCBHWACAfGsw7Go4qCBImACAfGsw7Go4qCBJ2ACAfGsw7Go4qCBLGACAfGsw7Go4qCBMWACAfGsw7Go4qCBNmACAfGsw7Go4qCBO2ACAfGsw7Go4qCBQGACAfGsw7Go4qCBRWACAfGsw7Go4qCBSmACAfGsw7Go4qCBT2ACAfGsw7Go4qCBVGACAfGsw7Go4qCBWWACAfGsw7Go4qCBXmACAfGsw7Go4qCBY2ACAfGsw7Go4qCBaGACAfGsw7Go4qCBbWACAfGsw7Go4qCBcmACAfGsw7Go4qCBd2ACAfGsw7Go5WBBdwAsQEAARAQABgAGFgv9AAIcACjioIF8YAIB8azDsajioIGBYAIB8azDsajioIGGYAIB8azDsajioIGLYAIB8azDsajioIGQYAIB8azDsajioIGVYAIB8azDsajioIGaYAIB8azDsajioIGfYAIB8azDsajioIGkYAIB8azDsajioIGpYAIB8azDsajioIGuYAIB8azDsajioIGzYAIB8azDsajioIG4YAIB8azDsajioIG9YAIB8azDsajioIHCYAIB8azDsajioIHHYAIB8azDsajioIHMYAIB8azDsajioIHRYAIB8azDsajioIHWYAIB8azDsajioIHbYAIB8azDsajioIHgYAIB8azDsajioIHlYAIB8azDsajioIHqYAIB8azDsajioIHvYAIB8azDsajioIH0YAIB8azDsajlYEH0ACxAQABEBAAGAAYWC/0AAhwAKOKggflgAgHxrMOxqOKggf5gAgHxrMOxqOKgggNgAgHxrMOxqOKggghgAgHxrMOxqOKggg1gAgHxrMOxqOKgghJgAgHxrMOxqOKgghdgAgHxrMOxqOKgghxgAgHxrMOxqOKggiFgAgHxrMOxqOKggiZgAgHxrMOxqOKggitgAgHxrMOxqOKggjBgAgHxrMOxqOKggjVgAgHxrMOxqOKggjpgAgHxrMOxqOKggj9gAgHxrMOxqOKggkRgAgHxrMOxqOKggklgAgHxrMOxqOKggk5gAgHxrMOxqOKgglNgAgHxrMOxqOKgglhgAgHxrMOxqOKggl1gAgHxrMOxqOKggmJgAgHxrMOxqOKggmdgAgHxrMOxqOKggmxgAgHxrMOxqOKggnFgAgHxrMOxqOVgQnEALEBAAEQEAAYABhYL/QACHAAo4qCCdmACAfGsw7Go4qCCe2ACAfGsw7Go4qCCgGACAfGsw7Go4qCChWACAfGsw7Go4qCCimACAfGsw7Go4qCCj2ACAfGsw7Go4qCClGACAfGsw7Go4qCCmWACAfGsw7Go4qCCnmACAfGsw7Go4qCCo2ACAfGsw7Go4qCCqGACAfGsw7Go4qCCrWACAfGsw7Go4qCCsmACAfGsw7Go4qCCt2ACAfGsw7Go4qCCvGACAfGsw7Go4qCCwWACAfGsw7Go4qCCxmACAfGsw7Go4qCCy2ACAfGsw7Go4qCC0GACAfGsw7Go4qCC1WACAfGsw7Go4qCC2mACAfGsw7Go4qCC32ACAfGsw7Go4qCC5GACAfGsw7Go4qCC6WACAfGsw7Go4qCC7mACAfGsw7Go5WBC7gAsQEAARAQABgAGFgv9AAIcACjioILzYAIB8azDsajioIL4YAIB8azDsajioIL9YAIB8azDsajioIMCYAIB8azDsajioIMHYAIB8azDsajioIMMYAIB8azDsajioIMRYAIB8azDsajioIMWYAIB8azDsajioIMbYAIB8azDsajioIMgYAIB8azDsajioIMlYAIB8azDsajioIMqYAIB8azDsajioIMvYAIB8azDsajioIM0YAIB8azDsajioIM5YAIB8azDsajioIM+YAIB8azDsajioINDYAIB8azDsajioINIYAIB8azDsajioINNYAIB8azDsajioINSYAIB8azDsajioINXYAIB8azDsajioINcYAIB8azDsajioINhYAIB8azDsajioINmYAIB8azDsajioINrYAIB8azDsajlYENrACxAQABEBAUYABhYL/QACHAAKOKgg3BgAgHxrMOxqOKgg3VgAgHxrMOxqOKgg3pgAgHxrMOxqOKgg39gAgHxrMOxqOKgg4RgAgHxrMOxqOKgg4lgAgHxrMOxqOKgg45gAgHxrMOxqOKgg5NgAgHxrMOxqOKgg5hgAgHxrMOxqOKgg51gAgHxrMOxqOKgg6JgAgHxrMOxqOKgg6dgAgHxrMOxqOKgg6xgAgHxrMOxqOKgg7FgAgHxrMOxqOKgg7ZgAgHxrMOxqOKgg7tgAgHxrMOxqOKgg8BgAgHxrMOxqOKgg8VgAgHxrMOxqOKgg8pgAgHxrMOxqOKgg89gAgHxrMOxqOKgg9RgAgHxrMOxqOKgg9lgAgHxrMOxqOKgg95gAgHxrMOxqOKgg+NgAgHxrMOxqCToYqCD6EACAfGsw7GdaKEAM3+YBxTu2uRu4+zgQC3iveBAfGCAmDwgRA=" type="video/webm"><source src="data:video/mp4;base64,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dGEAAAAAAAAAIWhkbHIAAAAAAAAAAG1kaXJhcHBsAAAAAAAAAAAAAAAALWlsc3QAAAAlqXRvbwAAAB1kYXRhAAAAAQAAAABMYXZmNjAuMTYuMTAwAAAACGZyZWUAAARHbWRhdN4CAExhdmM2MC4zMS4xMDIAAjBADgAAAnAGBf//bNxF6b3m2Ui3lizYINkj7u94MjY0IC0gY29yZSAxNjQgcjMxMDggMzFlMTlmOSAtIEguMjY0L01QRUctNCBBVkMgY29kZWMgLSBDb3B5bGVmdCAyMDAzLTIwMjMgLSBodHRwOi8vd3d3LnZpZGVvbGFuLm9yZy94MjY0Lmh0bWwgLSBvcHRpb25zOiBjYWJhYz0wIHJlZj0zIGRlYmxvY2s9MTowOjAgYW5hbHlzZT0weDE6MHgxMTEgbWU9aGV4IHN1Ym1lPTcgcHN5PTEgcHN5X3JkPTEuMDA6MC4wMCBtaXhlZF9yZWY9MSBtZV9yYW5nZT0xNiBjaHJvbWFfbWU9MSB0cmVsbGlzPTEgOHg4ZGN0PTAgY3FtPTAgZGVhZHpvbmU9MjEsMTEgZmFzdF9wc2tpcD0xIGNocm9tYV9xcF9vZmZzZXQ9LTIgdGhyZWFkcz0xIGxvb2thaGVhZF90aHJlYWRzPTEgc2xpY2VkX3RocmVhZHM9MCBucj0wIGRlY2ltYXRlPTEgaW50ZXJsYWNlZD0wIGJsdXJheV9jb21wYXQ9MCBjb25zdHJhaW5lZF9pbnRyYT0wIGJmcmFtZXM9MCB3ZWlnaHRwPTAga2V5aW50PTI1MCBrZXlpbnRfbWluPTIgc2NlbmVjdXQ9NDAgaW50cmFfcmVmcmVzaD0wIHJjX2xvb2thaGVhZD00MCByYz1jcmYgbWJ0cmVlPTEgY3JmPTIzLjAgcWNvbXA9MC42MCBxcG1pbj0wIHFwbWF4PTY5IHFwc3RlcD00IGlwX3JhdGlvPTEuNDAgYXE9MToxLjAwAIAAAAAQZYiEBX///w9FAAFC3yddeAEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHAAAABkGaOAr5YAEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHAAAABkGaVAK+WAEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHAAAABkGaYBXywAEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHAAAABkGagBTywAEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcAAAAGQZqgFPLAARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcAAAAGQZrAFPLAARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcAAAAGQZrgEvLAARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAc=" type="video/mp4"></video>
 </div>
@@ -417,11 +431,13 @@ details.panel summary::-webkit-details-marker{display:none}
 
 <script>
 /* ===================== Version ===================== */
-const APP_VERSION="4.4";
+const APP_VERSION="4.6";
 /* Ausführung: "app" (PWA auf GitHub), "offline" (Einzeldatei), "vorschau" (Claude-Testbühne). Wird beim Bauen gesetzt. */
 const BUILD="app";
 const BUILD_LABEL={app:"APP",offline:"OFFLINE-DATEI",vorschau:"VORSCHAU"}[BUILD]||"ENTWICKLUNG";
 const VERSION_LOG=[
+  ["4.6","08.12.2026","Nach der Session erscheint „Geschafft!“, die Musik läuft 10 s weiter, dann geht es zurück zum Start."],
+  ["4.5","08.12.2026","iPad: kein Zoom mehr bei schnellem Tippen. Musik startet auch bei Vorlauf unter 10 s zuverlässig. Vorlauf mit Komma eingebbar. Knopf heißt jetzt „Vorlauf prüfen“, mit Erklärung."],
   ["4.4","30.11.2026","Musik ohne regelmäßige Aussetzer auf dem iPad: Video gegen das Abdunkeln nur noch, wenn die Bildschirm-Sperre nicht klappt. Musik wird seltener nachjustiert. Neuer Knopf „Nach Updates suchen“."],
   ["4.3","30.11.2026","iPad/iPhone: Musikdateien und Sicherungen lassen sich in der Dateiauswahl wieder anwählen (waren ausgegraut)."],
   ["4.2","30.11.2026","Vorlauf und Reihenfolge der Tracks werden gemerkt und in der Sicherungsdatei gespeichert. Nach dem Laden einer Sicherung werden sie beim Hinzufügen gleichnamiger Tracks übernommen."],
@@ -764,8 +780,8 @@ function renderSettings(){
   $("musicOn").checked=state.settings.musicOn;
   $("trackList").innerHTML=tracks.length?tracks.map((t,i)=>`<div class="track" data-id="${t.id}">
       <span class="tn">${i+1}. ${esc(t.name)}</span><span class="row" style="gap:6px;justify-content:flex-end"><button class="btn ghost" type="button" data-move="-1" ${i===0?"disabled":""} aria-label="Nach oben">▲</button><button class="btn ghost" type="button" data-move="1" ${i===tracks.length-1?"disabled":""} aria-label="Nach unten">▼</button></span>
-      <span></span><button class="btn ghost" type="button" data-test>${testingId===t.id?"Stopp":"Ab Vorlauf hören"}</button>
-      <label>Vorlauf <input type="number" inputmode="decimal" step="0.1" min="0" max="120" value="${t.offset}" data-off aria-label="Vorlauf in Sekunden für ${esc(t.name)}"> s</label>
+      <span></span><button class="btn ghost" type="button" data-test>${testingId===t.id?"Stopp":"Vorlauf prüfen"}</button>
+      <label>Vorlauf <input type="text" inputmode="decimal" value="${String(t.offset).replace(".",",")}" data-off aria-label="Vorlauf in Sekunden für ${esc(t.name)}"> s</label>
       <span class="confirm" style="justify-content:flex-end"><button class="btn ghost" type="button" data-del>Entfernen</button></span></div>`).join("")
     :'<p class="small muted">Noch keine Tracks. Ohne Musik piept die App wie gewohnt.</p>';
   const have=new Set(tracks.map(t=>t.name)), missing=state.musikTracks.filter(m=>!have.has(m.name));
@@ -790,7 +806,9 @@ $("trackFile").onchange=async()=>{
 };
 $("trackList").addEventListener("change",async e=>{
   if(!e.target.matches("[data-off]")) return; const id=e.target.closest("[data-id]").dataset.id, t=tracks.find(x=>x.id===id);
-  const v=Math.max(0,Math.min(120,parseFloat(String(e.target.value).replace(",","."))||0)); t.offset=v; e.target.value=v;
+  const raw=String(e.target.value).trim().replace(",","."), num=Number(raw);
+  if(raw===""||!isFinite(num)||num<0||num>120){ e.target.value=String(t.offset).replace(".",","); toast("Bitte eine Zahl zwischen 0 und 120 eingeben, z. B. 9,4"); return; }
+  const v=Math.round(num*100)/100; t.offset=v; e.target.value=String(v).replace(".",",");
   try{ await tx("readwrite",st=>st.put({id:t.id,name:t.name,offset:v,createdAt:t.createdAt,blob:t.blob})); syncTrackMeta(); toast("Vorlauf gespeichert"); }catch(err){ toast("Speichern fehlgeschlagen"); }
 });
 $("trackList").addEventListener("click",async e=>{
@@ -805,7 +823,7 @@ $("trackList").addEventListener("click",async e=>{
   if(e.target.matches("[data-test]")){
     if(testingId===id){ testAudio?.pause(); testingId=null; }
     else{ testAudio=testAudio||new Audio(); testAudio.src=t.url; testingId=id;
-      testAudio.onloadedmetadata=()=>{ testAudio.currentTime=Math.max(0,t.offset-3); }; testAudio.play().catch(()=>{}); toast("Spielt ab 3 s vor dem Vorlauf: die erste Belastung sollte nach 3 s beginnen."); }
+      testAudio.onloadedmetadata=()=>{ testAudio.currentTime=Math.max(0,t.offset-3); }; testAudio.play().catch(()=>{}); toast("Prüfen: Der Track spielt ab 3 s vor dem Vorlauf. Nach genau 3 s sollte im Track die erste Belastung beginnen."); }
     renderSettings(); return;
   }
   const box=e.target.closest(".confirm");
@@ -925,7 +943,11 @@ function syncMusic(){
   const s=W.steps[W.idx], b=s.block, tBlock=elapsed()-W.blockStart[b];
   const ti=b%tracks.length, t=tracks[ti], pos=t.offset+tBlock;
   if(W.curTrack!==ti){ W.curTrack=ti; audio.src=t.url; W.forceSync=true; }
-  if(!W.running||pos<0||(isFinite(audio.duration)&&pos>=audio.duration-0.05)){ if(!audio.paused) audio.pause(); return; }
+  /* Vorlauf kürzer als die 10-s-Bereit-Phase: Musik stumm weiterlaufen lassen statt pausieren.
+     iPad/iPhone erlauben ein späteres Abspielen nur, wenn der Ton beim Antippen von "Start" wirklich angelaufen ist. */
+  if(W.running&&pos<0){ W.waitMute=true; audio.muted=true; if(audio.paused) audio.play().catch(()=>{}); return; }
+  if(W.waitMute){ W.waitMute=false; audio.muted=!soundOn; W.forceSync=true; }
+  if(!W.running||(isFinite(audio.duration)&&pos>=audio.duration-0.05)){ if(!audio.paused) audio.pause(); return; }
   /* Sofort springen bei neuem Track, Start, Pause/Weiter, Vor/Zurück. Sonst nur, wenn die Abweichung über 1 s liegt,
      mehrfach hintereinander gemessen wird und der letzte Sprung über 2 s her ist (Safari meldet die Position ungenau). */
   if(audio.readyState>=1){
@@ -968,13 +990,28 @@ function render(){
   if(W.running&&sec!==W.lastSec){ if(sec<=3&&sec>=1) beep(880,.1,.22); W.lastSec=sec; }
 }
 function setPlayIcon(){ $("wPlayIcon").innerHTML=W.running?'<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>':'<path d="M7 4v16l13-8z"/>'; $("wPlay").setAttribute("aria-label",W.running?"Pause":"Weiter"); }
-function stopWorkout(){ W.running=false; clearInterval(W.timer); audio.pause(); W.curTrack=null; $("workout").hidden=true; document.body.style.overflow=""; releaseAwake(); unlockRotation(); showUpdate(); }
-function finish(){ W.music=false; beep(1320,.2); setTimeout(()=>beep(1760,.4),220); buzz([200,100,200,100,400]); stopWorkout(); toast("Geschafft! Session beendet."); }
+function stopWorkout(){ W.running=false; clearInterval(W.timer); clearInterval(W.doneTimer); W.finished=false; $("wDone").hidden=true; try{ audio.volume=1; }catch(e){} audio.pause(); W.curTrack=null; $("workout").hidden=true; document.body.style.overflow=""; releaseAwake(); unlockRotation(); showUpdate(); }
+/* Ende: "Geschafft"-Banner, Musik läuft 10 s weiter (letzte 2 s leiser werdend), dann zurück zum Start */
+const DONE_SECONDS=10;
+function finish(){
+  clearInterval(W.timer); W.running=false; W.finished=true; W.left=0; render();
+  if(!W.music){ beep(1320,.2); setTimeout(()=>beep(1760,.4),220); }
+  buzz([200,100,200,100,400]);
+  $("wConfirm").hidden=true;
+  $("wDoneSum").textContent=`${W.sess.name} · ${W.sess.blocks.length} ${W.sess.blocks.length===1?"Block":"Blöcke"} · ${fmt(sessDuration(W.sess.blocks))} min`;
+  $("wDone").hidden=false;
+  let n=DONE_SECONDS; const show=()=>{ $("wDoneBack").textContent=`Zurück zum Start in ${n} s`; }; show();
+  clearInterval(W.doneTimer);
+  W.doneTimer=setInterval(()=>{ n--; show();
+    if(W.music&&n<=2){ try{ audio.volume=Math.max(0,n/3); }catch(e){} }
+    if(n<=0) stopWorkout(); },1000);
+}
+$("wDoneBtn").onclick=()=>stopWorkout();
 $("wPlay").onclick=()=>W.running?pause():play();
 $("wNextBtn").onclick=()=>{ if(W.idx<W.steps.length-1) goTo(W.idx+1); };
 $("wPrev").onclick=()=>{ const s=W.steps[W.idx]; goTo(s.dur-W.left>2||W.idx===0?W.idx:W.idx-1); };
-$("wSound").onclick=()=>{ soundOn=!soundOn; audio.muted=!soundOn; $("wSoundWave").style.display=soundOn?"":"none"; $("wSound").setAttribute("aria-pressed",String(!soundOn)); $("wSound").setAttribute("aria-label",soundOn?"Ton aus":"Ton an"); };
-$("wClose").onclick=()=>{ if(W.running) pause(); $("wConfirm").hidden=false; };
+$("wSound").onclick=()=>{ soundOn=!soundOn; audio.muted=!soundOn||!!W.waitMute; $("wSoundWave").style.display=soundOn?"":"none"; $("wSound").setAttribute("aria-pressed",String(!soundOn)); $("wSound").setAttribute("aria-label",soundOn?"Ton aus":"Ton an"); };
+$("wClose").onclick=()=>{ if(W.finished){ stopWorkout(); return; } if(W.running) pause(); $("wConfirm").hidden=false; };
 $("cYes").onclick=()=>{ $("wConfirm").hidden=true; stopWorkout(); };
 $("cNo").onclick=()=>{ $("wConfirm").hidden=true; play(); };
 $("wPic").onclick=()=>zoom($("wImg").src,$("wImg").alt);
