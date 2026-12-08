@@ -289,6 +289,15 @@ details.panel summary::-webkit-details-marker{display:none}
 <main class="page" id="viewSettings" hidden>
   <header class="list" style="gap:4px"><span class="eyebrow">Design, Musik, Sicherung</span><h2 style="font-size:1.3rem">Einstellungen</h2></header>
 
+  <section class="panel" aria-labelledby="uph" id="updPanel">
+    <h3 id="uph">App-Version und Updates</h3>
+    <p class="small">Installiert: <strong id="updCur"></strong></p>
+    <div class="row"><button class="btn" type="button" id="updCheck">Nach Updates suchen</button></div>
+    <p class="small muted" id="updInfo"></p>
+    <div class="row" id="updForceRow" hidden><button class="btn ghost" type="button" id="updForce">Update erzwingen</button></div>
+    <p class="small muted" id="updForceNote" hidden>„Update erzwingen“ lädt die App komplett neu aus dem Internet. Sessions, Einstellungen und Tracks bleiben erhalten.</p>
+  </section>
+
   <section class="panel" aria-labelledby="dsh">
     <h3 id="dsh">Design</h3>
     <div class="skins">
@@ -325,7 +334,6 @@ details.panel summary::-webkit-details-marker{display:none}
 
   <details class="panel">
     <summary class="between"><h3>Version <span id="verNum"></span></h3><span class="small muted" id="verDate"></span></summary>
-    <div class="row" id="updRow" hidden><button class="btn ghost" type="button" id="updCheck">Nach Updates suchen</button><span class="small muted" id="updInfo"></span></div>
     <ul class="vlog" id="verLog"></ul>
   </details>
 </main>
@@ -424,11 +432,12 @@ details.panel summary::-webkit-details-marker{display:none}
 
 <script>
 /* ===================== Version ===================== */
-const APP_VERSION="4.7";
+const APP_VERSION="4.8";
 /* Ausführung: "app" (PWA auf GitHub), "offline" (Einzeldatei), "vorschau" (Claude-Testbühne). Wird beim Bauen gesetzt. */
 const BUILD="/*BUILD*/";
 const BUILD_LABEL={app:"APP",offline:"OFFLINE-DATEI",vorschau:"VORSCHAU"}[BUILD]||"ENTWICKLUNG";
 const VERSION_LOG=[
+  ["4.8","08.12.2026","Einstellungen: neuer Bereich „App-Version und Updates“ ganz oben mit „Nach Updates suchen“ und Notfall-Knopf „Update erzwingen“."],
   ["4.7","08.12.2026","iPad/iPhone: Nach dem Ändern von Vorlauf oder Reihenfolge spielt die Musik weiter (vorher blieb sie bis zum Neustart stumm)."],
   ["4.6","08.12.2026","Nach der Session erscheint „Geschafft!“, die Musik läuft 10 s weiter, dann geht es zurück zum Start."],
   ["4.5","08.12.2026","iPad: kein Zoom mehr bei schnellem Tippen. Musik startet auch bei Vorlauf unter 10 s zuverlässig. Vorlauf mit Komma eingebbar. Knopf heißt jetzt „Vorlauf prüfen“, mit Erklärung."],
@@ -1036,18 +1045,32 @@ if(BUILD==="app"&&"serviceWorker" in navigator){
   try{ navigator.storage?.persist?.(); }catch(e){}
 }
 if(BUILD==="vorschau") $("buildTag").hidden=false;
-if(BUILD==="app"&&"serviceWorker" in navigator){
-  $("updRow").hidden=false;
+if(location.search.includes("neu=")) history.replaceState(null,"",location.pathname);
+$("updCur").textContent=`v${APP_VERSION} (${BUILD_LABEL==="APP"?"App":BUILD_LABEL==="OFFLINE-DATEI"?"Offline-Datei":"Vorschau"})`;
+if(!(BUILD==="app"&&"serviceWorker" in navigator)){
+  $("updCheck").hidden=true;
+  $("updInfo").textContent=BUILD==="offline"?"Die Offline-Datei aktualisiert sich nicht selbst. Neue Versionen bekommst du als neue Datei.":"Die Vorschau zeigt immer den neuesten Entwurf.";
+} else {
+  const cmp=(a,b)=>{ const x=a.split(".").map(Number), y=b.split(".").map(Number); for(let k=0;k<Math.max(x.length,y.length);k++){ const d=(x[k]||0)-(y[k]||0); if(d) return d; } return 0; };
   $("updCheck").onclick=async()=>{
-    $("updInfo").textContent="Suche …";
-    try{
-      const reg=await navigator.serviceWorker.getRegistration(); await reg?.update();
-      const txt=await (await fetch("sw.js",{cache:"no-store"})).text();
-      const online=(txt.match(/tabata-v([0-9.]+)/)||[])[1]||"?";
-      if(online===APP_VERSION) $("updInfo").textContent=`Installiert: v${APP_VERSION} · aktuell`;
-      else { $("updInfo").textContent=`Installiert: v${APP_VERSION} · online: v${online}`;
-        setTimeout(()=>{ if(reg?.waiting){ waitingSW=reg.waiting; showUpdate(); } else $("updInfo").textContent+=" · wird geladen, gleich erscheint unten „Jetzt laden“"; },1500); }
-    }catch(e){ $("updInfo").textContent="Keine Verbindung. Später erneut versuchen."; }
+    $("updInfo").textContent="Suche …"; $("updForceRow").hidden=true; $("updForceNote").hidden=true;
+    let online="?";
+    try{ const txt=await (await fetch("sw.js?t="+Date.now(),{cache:"no-store"})).text(); online=(txt.match(/tabata-v([0-9.]+)/)||[])[1]||"?"; }
+    catch(e){ $("updInfo").textContent="Keine Internetverbindung. Später erneut versuchen."; return; }
+    if(online==="?"||cmp(online,APP_VERSION)<=0){ $("updInfo").textContent=`Du hast die neueste Version (online: v${online}).`; return; }
+    $("updInfo").textContent=`Neue Version v${online} gefunden, wird geladen …`;
+    try{ const reg=await navigator.serviceWorker.getRegistration(); await reg?.update();
+      for(let k=0;k<16;k++){ await new Promise(r=>setTimeout(r,500)); if(reg?.waiting){ waitingSW=reg.waiting; $("updInfo").textContent=`v${online} ist bereit. Tippe unten auf „Jetzt laden“.`; showUpdate(); return; } }
+    }catch(e){}
+    $("updInfo").textContent=`v${online} ist online, ließ sich aber nicht normal laden.`;
+    $("updForceRow").hidden=false; $("updForceNote").hidden=false;
+  };
+  /* Notfall: Offline-Speicher der App leeren und neu laden. Sessions (localStorage) und Tracks (IndexedDB) bleiben unberührt. */
+  $("updForce").onclick=async()=>{
+    $("updInfo").textContent="Lade App neu …";
+    try{ const regs=await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(r=>r.unregister())); }catch(e){}
+    try{ const ks=await caches.keys(); await Promise.all(ks.filter(k=>k.startsWith("tabata-")).map(k=>caches.delete(k))); }catch(e){}
+    location.replace(location.pathname+"?neu="+Date.now());
   };
 }
 
