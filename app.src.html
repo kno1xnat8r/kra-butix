@@ -424,11 +424,12 @@ details.panel summary::-webkit-details-marker{display:none}
 
 <script>
 /* ===================== Version ===================== */
-const APP_VERSION="4.6";
+const APP_VERSION="4.7";
 /* Ausführung: "app" (PWA auf GitHub), "offline" (Einzeldatei), "vorschau" (Claude-Testbühne). Wird beim Bauen gesetzt. */
 const BUILD="/*BUILD*/";
 const BUILD_LABEL={app:"APP",offline:"OFFLINE-DATEI",vorschau:"VORSCHAU"}[BUILD]||"ENTWICKLUNG";
 const VERSION_LOG=[
+  ["4.7","08.12.2026","iPad/iPhone: Nach dem Ändern von Vorlauf oder Reihenfolge spielt die Musik weiter (vorher blieb sie bis zum Neustart stumm)."],
   ["4.6","08.12.2026","Nach der Session erscheint „Geschafft!“, die Musik läuft 10 s weiter, dann geht es zurück zum Start."],
   ["4.5","08.12.2026","iPad: kein Zoom mehr bei schnellem Tippen. Musik startet auch bei Vorlauf unter 10 s zuverlässig. Vorlauf mit Komma eingebbar. Knopf heißt jetzt „Vorlauf prüfen“, mit Erklärung."],
   ["4.4","30.11.2026","Musik ohne regelmäßige Aussetzer auf dem iPad: Video gegen das Abdunkeln nur noch, wenn die Bildschirm-Sperre nicht klappt. Musik wird seltener nachjustiert. Neuer Knopf „Nach Updates suchen“."],
@@ -744,10 +745,18 @@ function openDetail(id){
 /* ===================== Musik (IndexedDB) ===================== */
 let tracks=[];   // {id,name,offset,createdAt,blob,url}
 let dbp=null;
-function idb(){ if(!dbp) dbp=new Promise((res,rej)=>{ try{ const r=indexedDB.open("tabata-music",1); r.onupgradeneeded=()=>r.result.createObjectStore("tracks",{keyPath:"id"}); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error);}catch(e){rej(e);} }); return dbp; }
-async function tx(mode,fn){ const db=await idb(); return new Promise((res,rej)=>{ const t=db.transaction("tracks",mode), st=t.objectStore("tracks"); const r=fn(st); t.oncomplete=()=>res(r&&r.result); t.onerror=()=>rej(t.error); t.onabort=()=>rej(t.error); }); }
+/* Speicher: "tracks" enthält die Musikdateien und wird nach dem Hinzufügen nie wieder beschrieben.
+   Safari (iPad/iPhone) macht eine gespeicherte Musikdatei unbrauchbar, wenn ihr Eintrag neu geschrieben wird.
+   Vorlauf und Reihenfolge stehen deshalb getrennt in "meta". */
+function idb(){ if(!dbp) dbp=new Promise((res,rej)=>{ try{ const r=indexedDB.open("tabata-music",2);
+  r.onupgradeneeded=()=>{ const db=r.result; if(!db.objectStoreNames.contains("tracks")) db.createObjectStore("tracks",{keyPath:"id"}); if(!db.objectStoreNames.contains("meta")) db.createObjectStore("meta",{keyPath:"id"}); };
+  r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error);}catch(e){rej(e);} }); return dbp; }
+async function tx(mode,fn,store="tracks"){ const db=await idb(); return new Promise((res,rej)=>{ const t=db.transaction(store,mode), st=t.objectStore(store); const r=fn(st); t.oncomplete=()=>res(r&&r.result); t.onerror=()=>rej(t.error); t.onabort=()=>rej(t.error); }); }
+function putMeta(list){ return tx("readwrite",st=>{ let r; for(const t of list) r=st.put({id:t.id,offset:t.offset,createdAt:t.createdAt}); return r; },"meta"); }
 async function loadTracks(){
-  try{ const all=await tx("readonly",st=>st.getAll()); tracks.forEach(t=>URL.revokeObjectURL(t.url));
+  try{ const all=await tx("readonly",st=>st.getAll()); const meta=new Map(((await tx("readonly",st=>st.getAll(),"meta"))||[]).map(m=>[m.id,m]));
+    all.forEach(t=>{ const m=meta.get(t.id); if(m){ t.offset=m.offset; t.createdAt=m.createdAt; } });
+    tracks.forEach(t=>URL.revokeObjectURL(t.url));
     tracks=(all||[]).sort((a,b)=>a.createdAt-b.createdAt).map(t=>({...t,url:URL.createObjectURL(t.blob)})); }
   catch(e){ tracks=[]; $("musicNote").textContent="Dieser Browser erlaubt keinen Musikspeicher."; }
 }
@@ -764,7 +773,8 @@ async function applyTrackMeta(){
     return (ma?ma.nr:1e6+a.createdAt)-(mb?mb.nr:1e6+b.createdAt); });
   const base=Date.now();
   for(const [i,t] of sorted.entries()){ const m=meta.get(t.name); if(m){ t.offset=m.vorlaufSekunden; n++; } t.createdAt=base+i;
-    await tx("readwrite",st=>st.put({id:t.id,name:t.name,offset:t.offset,createdAt:t.createdAt,blob:t.blob})); }
+  }
+  await putMeta(sorted);
   await loadTracks(); return n;
 }
 let testAudio=null, testingId=null;
@@ -802,7 +812,7 @@ $("trackList").addEventListener("change",async e=>{
   const raw=String(e.target.value).trim().replace(",","."), num=Number(raw);
   if(raw===""||!isFinite(num)||num<0||num>120){ e.target.value=String(t.offset).replace(".",","); toast("Bitte eine Zahl zwischen 0 und 120 eingeben, z. B. 9,4"); return; }
   const v=Math.round(num*100)/100; t.offset=v; e.target.value=String(v).replace(".",",");
-  try{ await tx("readwrite",st=>st.put({id:t.id,name:t.name,offset:v,createdAt:t.createdAt,blob:t.blob})); syncTrackMeta(); toast("Vorlauf gespeichert"); }catch(err){ toast("Speichern fehlgeschlagen"); }
+  try{ await putMeta([t]); syncTrackMeta(); toast("Vorlauf gespeichert"); }catch(err){ toast("Speichern fehlgeschlagen"); }
 });
 $("trackList").addEventListener("click",async e=>{
   const row=e.target.closest("[data-id]"); if(!row) return; const id=row.dataset.id, t=tracks.find(x=>x.id===id);
@@ -810,7 +820,7 @@ $("trackList").addEventListener("click",async e=>{
   if(mv){ const i=tracks.findIndex(x=>x.id===id), j=i+(+mv.dataset.move); if(j<0||j>=tracks.length) return;
     const a=tracks[i], b=tracks[j], ca=a.createdAt; a.createdAt=b.createdAt; b.createdAt=ca;
     if(a.createdAt===b.createdAt) b.createdAt+= (j>i?-1:1);
-    try{ await tx("readwrite",st=>{ st.put({id:a.id,name:a.name,offset:a.offset,createdAt:a.createdAt,blob:a.blob}); return st.put({id:b.id,name:b.name,offset:b.offset,createdAt:b.createdAt,blob:b.blob}); });
+    try{ await putMeta([a,b]);
       await loadTracks(); syncTrackMeta(); renderSettings(); }catch(err){ toast("Verschieben fehlgeschlagen"); }
     return; }
   if(e.target.matches("[data-test]")){
@@ -822,7 +832,7 @@ $("trackList").addEventListener("click",async e=>{
   const box=e.target.closest(".confirm");
   if(e.target.matches("[data-del]")) box.innerHTML='<button class="btn danger" type="button" data-delyes>Entfernen</button><button class="btn ghost" type="button" data-delno>Behalten</button>';
   if(e.target.matches("[data-delno]")) renderSettings();
-  if(e.target.matches("[data-delyes]")){ if(testingId===id){ testAudio?.pause(); testingId=null; } try{ await tx("readwrite",st=>st.delete(id)); await loadTracks(); renderSettings(); toast("Track entfernt"); }catch(err){ toast("Entfernen fehlgeschlagen"); } }
+  if(e.target.matches("[data-delyes]")){ if(testingId===id){ testAudio?.pause(); testingId=null; } try{ await tx("readwrite",st=>st.delete(id)); await tx("readwrite",st=>st.delete(id),"meta"); await loadTracks(); renderSettings(); toast("Track entfernt"); }catch(err){ toast("Entfernen fehlgeschlagen"); } }
 });
 
 /* ===================== Sicherung ===================== */
