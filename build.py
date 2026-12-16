@@ -80,7 +80,7 @@ open(dist+'/.nojekyll','w').write('')
 # 3) Claude-Vorschau
 a=build('vorschau').replace('<!--BUILD_HEAD-->\n','').replace('/*ANIMS*/{}',json.dumps({f[:-4]:'anim/'+f for f in animfiles}))
 head_=re.search(r'<!doctype html>.*?<title>',a,re.S).group(0)
-a=a.replace(head_,'<title>',1).replace('<title>Tabata Trainer</title>','<title>Tabata Trainer</title>\n<meta name="claude:viewport-fit-sides" content="cover">',1)
+a=a.replace(head_,'<title>',1).replace('<title>Tabata Trainer</title>','<title>Tabata Trainer</title>\n<meta name="claude:viewport-fit-sides" content="cover">\n<meta name="claude:search" content="Vorschau eines Tabata-Intervalltrainers als Web-App mit Übungsdatenbank, eigenen Sessions aus Blöcken und Musik pro Block. Dunkles Neon-Design in Violett und Türkis. Ähnlich einem HIIT-Timer oder Workout-Planer.">',1)
 a=a.replace('</style>\n</head>\n<body>','</style>',1).replace('</script>\n</body>\n</html>','</script>',1)
 assert '<head>' not in a and '<body>' not in a
 open(os.path.join(d,'index.html'),'w',encoding='utf-8').write(a)

@@ -1,6 +1,6 @@
 # Tabata Trainer: Übergabe an eine neue Sitzung
 
-Stand: **v4.13** (16.12.2026). Dieses Dokument fasst Absprachen, Entscheidungen und bekannte Fallstricke zusammen, die nicht aus dem Code allein hervorgehen. Technische Bauanleitung: `LIESMICH.md`.
+Stand: **v4.14** (16.12.2026, in `quelle`, noch nicht auf `main`). Dieses Dokument fasst Absprachen, Entscheidungen und bekannte Fallstricke zusammen, die nicht aus dem Code allein hervorgehen. Technische Bauanleitung: `LIESMICH.md`.
 
 ## Zusammenarbeit
 
@@ -25,12 +25,12 @@ Stand: **v4.13** (16.12.2026). Dieses Dokument fasst Absprachen, Entscheidungen 
 - Commits als `Claude <noreply@anthropic.com>`, sonst zeigt GitHub „Unverified“.
 - Push nur möglich, wenn die Claude-GitHub-App für das Repository installiert ist (ist sie).
 - Die Cloud-Umgebung erreicht `github.io` nicht; ob eine Version live ist, kann nur die Nutzerin bzw. der Nutzer prüfen.
-- Drei Ausführungen aus einem Quellcode (`BUILD`): `app` (PWA), `offline` (Einzeldatei, alles eingebettet), `vorschau` (Claude-Artifact, gelbes Schild „VORSCHAU“). Die Claude-Vorschau ist ein privates Artifact der Nutzerin bzw. des Nutzers; in einer neuen Sitzung ggf. nach dem Link fragen oder ein neues anlegen.
+- Drei Ausführungen aus einem Quellcode (`BUILD`): `app` (PWA), `offline` (Einzeldatei, alles eingebettet), `vorschau` (Claude-Artifact, gelbes Schild „VORSCHAU“). Die Claude-Vorschau ist ein privates Artifact der Nutzerin bzw. des Nutzers; aktueller Link: https://claude.ai/artifact/MK4DjRg6oaYLxaoSRtWerT (Slug `a47c2528-b162-43d7-8e83-ccc3316cb360`, Fähigkeit `downloads` für die Sicherungsdatei angemeldet). Veröffentlichen mit `publish_files` aus einer Kopie im Scratchpad (`index.html`, `img2/`, `anim/`), da Dateien außerhalb des Arbeitsordners abgelehnt werden.
 - Geräte: Android-Handy (App über **Chrome** installiert, damit kein Brave-Abzeichen), **iPad** (Safari, Home-Bildschirm-App).
 
 ## Inhalt und Regeln der App
 
-- 41 Übungen, Kennung = `id` in `EXERCISES` = Bild-/Animations-Dateiname. Gelöscht wurden Skater Jumps und Pallof Press — nicht wieder einführen. Keine neuen Übungen ohne ausdrücklichen Wunsch.
+- 48 Übungen, Kennung = `id` in `EXERCISES` = Bild-/Animations-Dateiname. Gelöscht wurden Skater Jumps und Pallof Press — nicht wieder einführen. Keine neuen Übungen ohne ausdrücklichen Wunsch. v4.14 brachte sieben neue (Namen englisch, Bilder aus dem Session-3-Plan ausgeschnitten, A/B übermalt): Butt Kicks, Standing Crunch, Reverse Lunge + Knee Up (Left/Right, Hinweis „Mit rechter/linker Variante kombinieren“), Scissor Kicks, Hold Squat, Reverse Crunches.
 - Bilder: violettes Design, **ohne eingebautes A/B** (eine Übung kann je nach Session A oder B sein). Bilder wurden mit ChatGPT erzeugt (Hinweis in README/LIESMICH).
 - Bandfarben bleiben wie in `EXERCISES`, auch wenn ein Bild eine andere Farbe zeigt.
 - Original-Sessions 1–3 sind fest; eigene Sessions: max. 5, je 1–5 Blöcke.
