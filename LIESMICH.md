@@ -11,6 +11,7 @@ Dieser Zweig (`quelle`) enthält die Werkstatt der App. Die veröffentlichte App
 | `img2/` | Die 41 Übungsbilder, Dateiname = Übungs-ID (`id` in `EXERCISES`). |
 | `assets/` | Eingebettete Schriften (Audiowide, Orbitron) und das stille Video gegen das Abdunkeln. |
 | `pwa/icons/` | App-Icons (normal, maskable, Apple, Favicon). |
+| `animationen/` | Animationen als GIF, Dateiname = Übungs-Kennung (z. B. `kreuzheben.gif`). `build.py` wandelt sie mit ffmpeg in kleine MP4-Videos um (Ordner `anim/`, wird nicht gespeichert). |
 
 ## Bildnachweis
 

@@ -122,7 +122,15 @@ h3{font-family:var(--f-tech);font-weight:800;font-size:.85rem;letter-spacing:.14
 .thumb{width:100px;aspect-ratio:16/9;border-radius:8px;background:#fff;overflow:hidden;display:block;position:relative}
 .ex,.slot{position:relative}
 .bandtag{position:absolute;top:8px;right:10px;font-family:var(--f-tech);font-size:.62rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;padding:2px 8px;border-radius:999px;border:1px solid var(--b);color:var(--b)}
-.has-band .nm,.has-band .slotname{padding-right:58px}
+.tags{position:absolute;top:8px;right:10px;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.tags .bandtag{position:static}
+.bandtag.anim{border-color:var(--a);color:var(--a)}
+.has-tags1 .nm,.has-tags1 .slotname{padding-right:58px}
+.has-tags2 .nm,.has-tags2 .slotname,.has-tags2 .nm + .small{padding-right:96px}
+.detail-vid{display:block;width:100%;border-radius:12px;background:#fff;padding:4px;box-shadow:0 0 18px rgba(255,255,255,.25)}
+.picwrap{position:relative}
+.pic video{display:block;width:100%;border-radius:10px;max-height:38vh;object-fit:contain;background:#fff}
+.animbtn{position:absolute;right:10px;bottom:10px;z-index:2;font-family:var(--f-tech);font-weight:800;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;padding:10px 14px;border-radius:999px;border:0;color:#fff;background:rgba(20,3,31,.85);box-shadow:0 0 0 2px #fff,0 0 14px rgba(255,255,255,.5)}
 .thumb img{width:100%;height:100%;object-fit:cover;object-position:left center;display:block}
 .thumb.none{background:rgba(255,255,255,.08);display:grid;place-items:center;font-size:1.4rem;color:var(--muted)}
 .ex .nm{font-weight:600;line-height:1.25;display:block}
@@ -244,8 +252,8 @@ details.panel summary::-webkit-details-marker{display:none}
   #workout{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,34%);grid-template-rows:auto auto auto auto auto 1fr auto;
     grid-template-areas:"bar bar" "segs segs" "pic phase" "pic name" "pic chip" "pic timer" "pic ctrl";column-gap:18px;row-gap:6px;padding-top:calc(env(safe-area-inset-top,0px) + 8px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 8px)}
   .wbar{grid-area:bar}.tl{grid-area:segs}.phase{grid-area:phase;font-size:1.25rem}.exname{grid-area:name;font-size:clamp(1.05rem,2.6vw,1.6rem)}.chipw{grid-area:chip}
-  #workout .pic{grid-area:pic;align-self:center}
-  #workout .pic img{max-height:calc(100vh - 110px)}
+  #workout .picwrap{grid-area:pic;align-self:center}
+  #workout .pic img,#workout .pic video{max-height:calc(100vh - 110px)}
   #workout .tbar{grid-area:timer;align-self:end;padding:8px 12px}
   #workout .next{display:none}
   #workout .ctrls{grid-area:ctrl;margin-top:4px;gap:14px}
@@ -281,6 +289,7 @@ details.panel summary::-webkit-details-marker{display:none}
   <div class="filters" id="libRubrik" role="group" aria-label="Rubrik"></div>
   <div class="filters" id="libInt" role="group" aria-label="Intensität"></div>
   <div class="filters" id="libUse" role="group" aria-label="Verwendung"></div>
+  <div class="filters" id="libAnim" role="group" aria-label="Animation"></div>
   <div class="fhead"><span class="small muted" id="libCount"></span><button class="btn ghost" type="button" id="libClear" hidden>Filter löschen</button></div>
   <div class="exlist" id="libList"></div>
 </main>
@@ -405,7 +414,7 @@ details.panel summary::-webkit-details-marker{display:none}
   <div class="phase" id="wPhase"></div>
   <div class="exname" id="wEx"></div>
   <div class="chipw" id="wChips"></div>
-  <button class="pic" id="wPic" type="button" aria-label="Bild vergrößern"><img id="wImg" alt=""></button>
+  <div class="picwrap"><button class="pic" id="wPic" type="button" aria-label="Bild vergrößern"><img id="wImg" alt=""><video id="wVid" muted playsinline preload="auto" hidden aria-hidden="true"></video></button><button class="animbtn" id="wAnimBtn" type="button" hidden>▶ Bewegung</button></div>
   <div class="tbar">
     <div class="ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="8"/><circle id="wArc" cx="50" cy="50" r="44" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-dasharray="276.46" stroke-dashoffset="0" style="filter:drop-shadow(0 0 6px #fff)"/></svg><div class="n" id="wNum">10</div></div>
     <div class="stats">
@@ -432,11 +441,12 @@ details.panel summary::-webkit-details-marker{display:none}
 
 <script>
 /* ===================== Version ===================== */
-const APP_VERSION="4.8";
+const APP_VERSION="4.9";
 /* Ausführung: "app" (PWA auf GitHub), "offline" (Einzeldatei), "vorschau" (Claude-Testbühne). Wird beim Bauen gesetzt. */
 const BUILD="/*BUILD*/";
 const BUILD_LABEL={app:"APP",offline:"OFFLINE-DATEI",vorschau:"VORSCHAU"}[BUILD]||"ENTWICKLUNG";
 const VERSION_LOG=[
+  ["4.9","16.12.2026","Animationen: in Bereit- und Pausephase in Schleife, in der Belastung per Knopf „▶ Bewegung“. In der Übungsdatenbank mit Kennzeichen und Filter „Mit Animation“. Erste Animationen: Kreuzheben, Vorgebeugtes Rudern."],
   ["4.8","08.12.2026","Einstellungen: neuer Bereich „App-Version und Updates“ ganz oben mit „Nach Updates suchen“ und Notfall-Knopf „Update erzwingen“."],
   ["4.7","08.12.2026","iPad/iPhone: Nach dem Ändern von Vorlauf oder Reihenfolge spielt die Musik weiter (vorher blieb sie bis zum Neustart stumm)."],
   ["4.6","08.12.2026","Nach der Session erscheint „Geschafft!“, die Musik läuft 10 s weiter, dann geht es zurück zum Start."],
@@ -465,6 +475,9 @@ const VERSION_LOG=[
 
 /* ===================== Übungsdatenbank ===================== */
 const IMGS = /*IMGS*/{};
+/* Animationen (kurze stumme Videos), Schlüssel = Übungs-Kennung. Wird beim Bauen gefüllt. */
+const ANIMS = /*ANIMS*/{};
+const hasAnim=id=>!!ANIMS[id];
 const EXERCISES = [
   {id:"squat_to_press",name:"Squat to Press",region:"Ganzkörper",focus:"Beine, Schultern",int:"mittel",band:{setup:"Draufstellen",color:"Rot"}},
   {id:"kreuzheben",name:"Kreuzheben",region:"Unterkörper",focus:"Hintere Kette, Gesäß",int:"mittel",band:{setup:"Draufstellen",color:"Rot"}},
@@ -553,6 +566,8 @@ document.querySelector(".skins").onclick=e=>{ const b=e.target.closest("[data-sk
 
 /* ===================== Bausteine ===================== */
 function thumbHTML(e,cls="thumb"){ const s=imgSrc(e.id); return s?`<span class="${cls}"><img src="${s}" alt="" loading="lazy"></span>`:`<span class="${cls} none">?</span>`; }
+function tagsHTML(e){ const t=[]; if(e.band) t.push('<span class="bandtag">Band</span>'); if(hasAnim(e.id)) t.push('<span class="bandtag anim">Animation</span>'); return t.length?`<span class="tags">${t.join("")}</span>`:""; }
+const tagCls=e=>{ const n=(e.band?1:0)+(hasAnim(e.id)?1:0); return n?`has-tags${n}`:""; };
 function bandColor(e){ return BANDCOLORS[e.band.color.split("/")[0]]||"#999"; }
 function bandChip(e){ return e.band?`<span class="chip"><span class="swatch" style="background:${bandColor(e)}"></span>${esc(e.band.color)}</span>`:""; }
 function chipsHTML(e){ return `<span class="chip r-${e.region}">${e.region}</span><span class="chip int i-${e.int}">${e.int}</span>${e.sprung?'<span class="chip">Sprung</span>':""}${bandChip(e)}`; }
@@ -652,7 +667,7 @@ function renderEditor(){
   $("edBlocks").innerHTML=draft.blocks.map((b,bi)=>`<div class="blk">
     <div class="between"><h3>Block ${bi+1}</h3>${draft.blocks.length>1?`<button class="btn ghost" type="button" data-rmblock="${bi}">Block entfernen</button>`:""}</div>
     ${["A","B"].map((ab,si)=>{ const e=b[si]&&ex(b[si]);
-      return `<button class="slot ${e?"":"emptyslot"} ${e&&e.band?"has-band":""}" type="button" data-slot="${bi}-${si}">${e&&e.band?'<span class="bandtag">Band</span>':""}<span class="ab">${ab}</span>${e?thumbHTML(e):'<span class="thumb none">+</span>'}<span style="min-width:0"><span class="slotname" style="font-weight:600;display:block">${e?esc(e.name):"Übung wählen"}</span>${e?`<span class="row" style="gap:4px;margin-top:3px">${chipsHTML(e)}</span>`:""}</span></button>`; }).join("")}
+      return `<button class="slot ${e?"":"emptyslot"} ${e?tagCls(e):""}" type="button" data-slot="${bi}-${si}">${e?tagsHTML(e):""}<span class="ab">${ab}</span>${e?thumbHTML(e):'<span class="thumb none">+</span>'}<span style="min-width:0"><span class="slotname" style="font-weight:600;display:block">${e?esc(e.name):"Übung wählen"}</span>${e?`<span class="row" style="gap:4px;margin-top:3px">${chipsHTML(e)}</span>`:""}</span></button>`; }).join("")}
     ${pairInfo(b[0],b[1])}</div>`).join("");
   $("edAdd").disabled=draft.blocks.length>=MAX_BLOCKS; $("edAdd").textContent=draft.blocks.length>=MAX_BLOCKS?"Maximal 5 Blöcke":"+ Block hinzufügen";
   $("edDelWrap").innerHTML=draft.existing?'<button class="btn ghost" type="button" data-delsess style="color:var(--danger);border-color:var(--danger)">Session löschen</button>':"";
@@ -696,7 +711,7 @@ function renderPicker(){
   $("pkClear").hidden=PK.rubrik==="Alle"&&PK.int==="Alle"&&!PK.q;
   const cur=draft.blocks[PK.bi][PK.si];
   $("pkCount").textContent=`${list.length} ${list.length===1?"Übung":"Übungen"}`;
-  $("pkList").innerHTML=list.map(e=>`<button class="ex ${isRec(e)?"recommended":""} ${e.band?"has-band":""}" type="button" data-pick="${e.id}">${e.band?'<span class="bandtag">Band</span>':""}${thumbHTML(e)}<span style="min-width:0"><span class="nm">${esc(e.name)}${e.id===cur?' <span class="muted small">(aktuell)</span>':""}</span><span class="chips">${isRec(e)?'<span class="chip rec">Empfohlen</span>':""}${chipsHTML(e)}</span></span></button>`).join("")
+  $("pkList").innerHTML=list.map(e=>`<button class="ex ${isRec(e)?"recommended":""} ${tagCls(e)}" type="button" data-pick="${e.id}">${tagsHTML(e)}${thumbHTML(e)}<span style="min-width:0"><span class="nm">${esc(e.name)}${e.id===cur?' <span class="muted small">(aktuell)</span>':""}</span><span class="chips">${isRec(e)?'<span class="chip rec">Empfohlen</span>':""}${chipsHTML(e)}</span></span></button>`).join("")
     ||'<p class="small muted">Keine Übung passt. Tippe auf „Filter löschen“ oder „Alle Übungen“.</p>';
 }
 $("pkRec").onclick=e=>{ const b=e.target.closest("[data-rec]"); if(b){ PK.onlyRec=b.dataset.rec==="1"; renderPicker(); } };
@@ -705,7 +720,7 @@ $("pkClear").onclick=()=>{ PK.rubrik="Alle"; PK.int="Alle"; PK.q=""; $("pkSearch
 $("pkList").onclick=e=>{ const b=e.target.closest("[data-pick]"); if(!b) return; draft.blocks[PK.bi][PK.si]=b.dataset.pick; closeSheet("picker"); renderEditor(); };
 
 /* ===================== Übungsdatenbank ===================== */
-const LIB={rubrik:"Alle",int:"Alle",q:"",use:"Alle"};
+const LIB={rubrik:"Alle",int:"Alle",q:"",use:"Alle",anim:"Alle"};
 /* Übungen, die in irgendeiner Session vorkommen (Originale + eigene) */
 function usedIds(){ return new Set([...ORIGINALS,...state.sessions].flatMap(s=>s.blocks.flat()).filter(Boolean)); }
 function renderLibrary(){
@@ -713,14 +728,17 @@ function renderLibrary(){
   filterBtns($("libInt"),["Alle",...INTS],LIB.int,intLabel,v=>{LIB.int=v;renderLibrary();});
   const used=usedIds();
   filterBtns($("libUse"),["Alle","Nicht verwendet"],LIB.use,v=>v==="Alle"?"Verwendet und unverwendet":`Noch in keiner Session (${EXERCISES.filter(e=>!used.has(e.id)).length})`,v=>{LIB.use=v;renderLibrary();});
-  const list=EXERCISES.map(e=>ex(e.id)).filter(e=>matchRubrik(e,LIB.rubrik)&&(LIB.int==="Alle"||e.int===LIB.int)&&matchQuery(e,LIB.q)&&(LIB.use==="Alle"||!used.has(e.id)));
-  $("libClear").hidden=LIB.rubrik==="Alle"&&LIB.int==="Alle"&&!LIB.q&&LIB.use==="Alle";
+  const nAnim=EXERCISES.filter(e=>hasAnim(e.id)).length;
+  $("libAnim").hidden=!nAnim;
+  filterBtns($("libAnim"),["Alle","Mit Animation"],LIB.anim,v=>v==="Alle"?"Mit und ohne Animation":`Mit Animation (${nAnim})`,v=>{LIB.anim=v;renderLibrary();});
+  const list=EXERCISES.map(e=>ex(e.id)).filter(e=>matchRubrik(e,LIB.rubrik)&&(LIB.int==="Alle"||e.int===LIB.int)&&matchQuery(e,LIB.q)&&(LIB.use==="Alle"||!used.has(e.id))&&(LIB.anim==="Alle"||hasAnim(e.id)));
+  $("libClear").hidden=LIB.rubrik==="Alle"&&LIB.int==="Alle"&&!LIB.q&&LIB.use==="Alle"&&LIB.anim==="Alle";
   $("libCount").textContent=`${list.length} von ${EXERCISES.length} Übungen`;
-  $("libList").innerHTML=list.map(e=>`<button class="ex ${e.band?"has-band":""}" type="button" data-detail="${e.id}">${e.band?'<span class="bandtag">Band</span>':""}${thumbHTML(e)}<span style="min-width:0"><span class="nm">${esc(e.name)}</span><span class="small muted" style="display:block">${esc(e.focus)}</span><span class="chips">${chipsHTML(e)}</span></span></button>`).join("")
+  $("libList").innerHTML=list.map(e=>`<button class="ex ${tagCls(e)}" type="button" data-detail="${e.id}">${tagsHTML(e)}${thumbHTML(e)}<span style="min-width:0"><span class="nm">${esc(e.name)}</span><span class="small muted" style="display:block">${esc(e.focus)}</span><span class="chips">${chipsHTML(e)}</span></span></button>`).join("")
     ||'<p class="small muted">Keine Übung passt zu diesem Filter.</p>';
 }
 $("libSearch").oninput=()=>{ LIB.q=$("libSearch").value; renderLibrary(); };
-$("libClear").onclick=()=>{ LIB.rubrik="Alle"; LIB.int="Alle"; LIB.use="Alle"; LIB.q=""; $("libSearch").value=""; renderLibrary(); };
+$("libClear").onclick=()=>{ LIB.rubrik="Alle"; LIB.int="Alle"; LIB.use="Alle"; LIB.anim="Alle"; LIB.q=""; $("libSearch").value=""; renderLibrary(); };
 $("libList").onclick=e=>{ const b=e.target.closest("[data-detail]"); if(b) openDetail(b.dataset.detail); };
 
 function openDetail(id){
@@ -729,6 +747,7 @@ function openDetail(id){
   const used=[...ORIGINALS.map((s,i)=>({...s,label:`Original ${i+1}: ${s.name}`})),...state.sessions.map(s=>({...s,label:s.name}))]
     .flatMap(s=>s.blocks.map((b,bi)=>b.includes(id)?`${s.label}, Block ${bi+1} (${b[0]===id?"A":"B"})`:null).filter(Boolean));
   $("dtBody").innerHTML=`
+    ${hasAnim(id)?`<video class="detail-vid" src="${ANIMS[id]}" autoplay loop muted playsinline aria-label="Animation ${esc(e.name)}"></video>`:""}
     ${src?`<button class="detail-img" type="button" data-z><img src="${src}" alt="${esc(e.name)}"></button>`:""}
     <div class="row">${chipsHTML(e)}</div>
     <dl class="attrs"><dt>Fokus</dt><dd>${esc(e.focus)}</dd>
@@ -970,6 +989,18 @@ function syncMusic(){
   }
   if(audio.paused) audio.play().catch(()=>{});
 }
+/* Animation: in Bereit- und Pausephase in Schleife, in der Belastung nur auf Knopfdruck einmal */
+let animEx=null;
+function showVid(id,loop){ const v=$("wVid"); if(v.dataset.id!==id){ v.src=ANIMS[id]; v.dataset.id=id; }
+  v.loop=loop; if(!loop){ try{ v.currentTime=0; }catch(e){} } v.hidden=false; $("wImg").hidden=true; v.play().catch(()=>{}); }
+function hideVid(){ const v=$("wVid"); try{ v.pause(); }catch(e){} v.hidden=true; $("wImg").hidden=false; }
+function setAnim(s,e){
+  animEx=e.id; const has=hasAnim(e.id);
+  if(has&&s.type!=="work") showVid(e.id,true); else hideVid();
+  $("wAnimBtn").hidden=!(has&&s.type==="work");
+}
+$("wAnimBtn").onclick=()=>{ if(!animEx||!hasAnim(animEx)) return; $("wAnimBtn").hidden=true; showVid(animEx,false); };
+$("wVid").addEventListener("ended",()=>{ if(!$("wVid").loop){ hideVid(); if(W.steps[W.idx]?.type==="work") $("wAnimBtn").hidden=false; } });
 function nextWork(){ for(let i=W.idx+1;i<W.steps.length;i++) if(W.steps[i].type==="work") return W.steps[i]; return null; }
 function stepChanged(){
   const s=W.steps[W.idx];
@@ -980,6 +1011,7 @@ function stepChanged(){
   $("wEx").textContent=e.name;
   $("wChips").innerHTML=`<span class="wchip">${ref.ab} · Runde ${ref.round}/${ROUNDS}</span>`+(e.band?`<span class="wchip"><span class="swatch" style="background:${bandColor(e)}"></span>Band ${esc(e.band.color)} · ${esc(e.band.setup)}</span>`:"")+(e.note?`<span class="wchip">${esc(e.note)}</span>`:"");
   const src=imgSrc(e.id); $("wImg").src=src; $("wImg").alt=e.name;
+  setAnim(s,e);
   let nx="";
   if(s.type==="work"){ const n=nextWork(); nx=n?`Danach: ${n.block!==s.block?`Block ${n.block+1} · `:""}${ex(W.sess.blocks[n.block][n.ab==="A"?0:1]).name}`:"Letzte Runde, gib alles!"; }
   if(s.type==="prep") nx="Die ersten 2 Runden mit ca. 70 % Intensität.";
@@ -1002,7 +1034,7 @@ function render(){
   if(W.running&&sec!==W.lastSec){ if(sec<=3&&sec>=1) beep(880,.1,.22); W.lastSec=sec; }
 }
 function setPlayIcon(){ $("wPlayIcon").innerHTML=W.running?'<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>':'<path d="M7 4v16l13-8z"/>'; $("wPlay").setAttribute("aria-label",W.running?"Pause":"Weiter"); }
-function stopWorkout(){ W.running=false; clearInterval(W.timer); clearInterval(W.doneTimer); W.finished=false; $("wDone").hidden=true; try{ audio.volume=1; }catch(e){} audio.pause(); W.curTrack=null; $("workout").hidden=true; document.body.style.overflow=""; releaseAwake(); unlockRotation(); showUpdate(); }
+function stopWorkout(){ hideVid(); W.running=false; clearInterval(W.timer); clearInterval(W.doneTimer); W.finished=false; $("wDone").hidden=true; try{ audio.volume=1; }catch(e){} audio.pause(); W.curTrack=null; $("workout").hidden=true; document.body.style.overflow=""; releaseAwake(); unlockRotation(); showUpdate(); }
 /* Ende: "Geschafft"-Banner, Musik läuft 10 s weiter (letzte 2 s leiser werdend), dann zurück zum Start */
 const DONE_SECONDS=10;
 function finish(){
