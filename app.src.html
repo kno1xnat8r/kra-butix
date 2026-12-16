@@ -446,11 +446,12 @@ details.panel summary::-webkit-details-marker{display:none}
 
 <script>
 /* ===================== Version ===================== */
-const APP_VERSION="4.13";
+const APP_VERSION="4.14";
 /* Ausführung: "app" (PWA auf GitHub), "offline" (Einzeldatei), "vorschau" (Claude-Testbühne). Wird beim Bauen gesetzt. */
 const BUILD="/*BUILD*/";
 const BUILD_LABEL={app:"APP",offline:"OFFLINE-DATEI",vorschau:"VORSCHAU"}[BUILD]||"ENTWICKLUNG";
 const VERSION_LOG=[
+  ["4.14","16.12.2026","Sieben neue Übungen: Butt Kicks, Standing Crunch, Reverse Lunge + Knee Up (Left/Right), Scissor Kicks, Hold Squat, Reverse Crunches."],
   ["4.13","16.12.2026","Übungsdatenbank: Play-/Pause-Knopf der Animation kräftig in der Neonfarbe des Designs."],
   ["4.12","16.12.2026","Animation läuft pro Session nur einmal, vor dem allerersten Durchgang der Übung."],
   ["4.11","16.12.2026","Animation nur vor dem ersten Durchgang einer Übung im Block. „▶ Bewegung“ spielt zweimal und ist auch in späteren Pausen da. Pause im Training hält die Animation an."],
@@ -504,16 +505,20 @@ const EXERCISES = [
   {id:"kniebeugen",name:"Kniebeugen",region:"Unterkörper",focus:"Beine, Gesäß",int:"niedrig"},
   {id:"squat_pulses",name:"Squat Pulses",region:"Unterkörper",focus:"Oberschenkel",int:"mittel"},
   {id:"reverse_lunges",name:"Reverse Lunges im Wechsel",region:"Unterkörper",focus:"Beine, Gesäß",int:"mittel"},
+  {id:"rev_lunge_knee_left",name:"Reverse Lunge + Knee Up (Left)",region:"Unterkörper",focus:"Beine, Gesäß",int:"mittel",note:"Mit rechter Variante kombinieren"},
+  {id:"rev_lunge_knee_right",name:"Reverse Lunge + Knee Up (Right)",region:"Unterkörper",focus:"Beine, Gesäß",int:"mittel",note:"Mit linker Variante kombinieren"},
   {id:"seitl_ausfall",name:"Seitliche Ausfallschritte im Wechsel",region:"Unterkörper",focus:"Beine, Adduktoren",int:"mittel"},
   {id:"glute_bridges",name:"Glute Bridges",region:"Unterkörper",focus:"Gesäß",int:"niedrig"},
   {id:"einbeinige_glute_bridges",name:"Einbeinige Glute Bridges",region:"Unterkörper",focus:"Gesäß",int:"mittel",note:"Bein jede Runde wechseln"},
   {id:"wandsitzen",name:"Wandsitzen",region:"Unterkörper",focus:"Oberschenkel",int:"mittel"},
+  {id:"hold_squat",name:"Hold Squat",region:"Unterkörper",focus:"Oberschenkel (halten)",int:"mittel"},
   {id:"jump_squats",name:"Jump Squats",region:"Unterkörper",focus:"Beine, Gesäß",int:"hoch",sprung:true,alias:"Squat Jumps"},
   {id:"tuck_jumps",name:"Tuck Jumps",region:"Unterkörper",focus:"Beine",int:"hoch",sprung:true},
   {id:"jumping_lunges",name:"Jumping Lunges",region:"Unterkörper",focus:"Beine, Gesäß",int:"hoch",sprung:true},
   {id:"squat_jacks",name:"Squat Jacks",region:"Unterkörper",focus:"Beine",int:"mittel",sprung:true},
   {id:"burpees",name:"Burpees",region:"Ganzkörper",focus:"Ganzkörper, Kondition",int:"hoch",sprung:true},
   {id:"high_knees",name:"High Knees",region:"Ganzkörper",focus:"Kondition",int:"mittel",sprung:true},
+  {id:"butt_kicks",name:"Butt Kicks",region:"Ganzkörper",focus:"Kondition",int:"niedrig",sprung:true},
   {id:"seilspringen",name:"Seilspringen ohne Seil",region:"Ganzkörper",focus:"Waden, Kondition",int:"mittel",sprung:true},
   {id:"jumping_jacks",name:"Jumping Jacks",region:"Ganzkörper",focus:"Kondition",int:"niedrig",sprung:true},
   {id:"mountain_climbers",name:"Mountain Climbers",region:"Rumpf",focus:"Rumpf, Kondition",int:"hoch"},
@@ -521,11 +526,14 @@ const EXERCISES = [
   {id:"plank_jacks",name:"Plank Jacks",region:"Rumpf",focus:"Rumpf, Kondition",int:"mittel",sprung:true},
   {id:"shoulder_taps",name:"Plank Shoulder Taps",region:"Rumpf",focus:"Rumpf, Schultern",int:"niedrig"},
   {id:"bicycle_crunches",name:"Bicycle Crunches",region:"Rumpf",focus:"Bauch, Rotation",int:"mittel"},
+  {id:"standing_crunch",name:"Standing Crunch",region:"Rumpf",focus:"Bauch, Rotation",int:"niedrig"},
   {id:"russian_twists",name:"Russian Twists",region:"Rumpf",focus:"Rotation",int:"mittel"},
   {id:"v_ups",name:"V-Ups",region:"Rumpf",focus:"Bauch",int:"hoch"},
   {id:"hollow_rocks",name:"Hollow Rocks",region:"Rumpf",focus:"Bauch",int:"mittel"},
   {id:"hollow_hold",name:"Hollow Hold",region:"Rumpf",focus:"Bauch (halten)",int:"niedrig"},
   {id:"flutter_kicks",name:"Flutter Kicks",region:"Rumpf",focus:"Unterer Bauch",int:"mittel"},
+  {id:"scissor_kicks",name:"Scissor Kicks",region:"Rumpf",focus:"Unterer Bauch",int:"mittel"},
+  {id:"reverse_crunches",name:"Reverse Crunches",region:"Rumpf",focus:"Unterer Bauch",int:"mittel"},
   {id:"seitstuetz",name:"Seitstütz (Side Plank)",region:"Rumpf",focus:"Seitlicher Rumpf (halten)",int:"niedrig",note:"Seite jede Runde wechseln"},
   {id:"plank",name:"Unterarmstütz (Plank)",region:"Rumpf",focus:"Rumpf (halten)",int:"niedrig"},
   {id:"superman",name:"Superman",region:"Rumpf",focus:"Unterer Rücken",int:"niedrig"},
