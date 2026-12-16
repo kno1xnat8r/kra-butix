@@ -1,6 +1,6 @@
 # Tabata Trainer: Übergabe an eine neue Sitzung
 
-Stand: **v4.14** (16.12.2026, in `quelle`, noch nicht auf `main`). Dieses Dokument fasst Absprachen, Entscheidungen und bekannte Fallstricke zusammen, die nicht aus dem Code allein hervorgehen. Technische Bauanleitung: `LIESMICH.md`.
+Stand: **v4.14** (16.12.2026, auf `main` veröffentlicht). Dieses Dokument fasst Absprachen, Entscheidungen und bekannte Fallstricke zusammen, die nicht aus dem Code allein hervorgehen. Technische Bauanleitung: `LIESMICH.md`.
 
 ## Zusammenarbeit
 
