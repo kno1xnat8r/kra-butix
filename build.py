@@ -22,7 +22,7 @@ for f in sorted(os.listdir(os.path.join(d,'animationen'))) if os.path.isdir(os.p
     if aid not in ex_ids: print('WARNUNG: unbekannte Übung, übersprungen:',f); continue
     gi=os.path.join(d,'animationen',f); mo=os.path.join(d,'anim',aid+'.mp4')
     if not os.path.exists(mo) or os.path.getmtime(mo)<os.path.getmtime(gi):
-        subprocess.run(['ffmpeg','-loglevel','error','-y','-i',gi,'-vf','scale=trunc(iw/2)*2:trunc(ih/2)*2:flags=lanczos,format=yuv420p',
+        subprocess.run(['ffmpeg','-loglevel','error','-y','-i',gi,'-vf','fps=25,scale=trunc(iw/2)*2:trunc(ih/2)*2:flags=lanczos,format=yuv420p',
                         '-c:v','libx264','-crf','22','-preset','slow','-movflags','+faststart','-an',mo],check=True)
     animfiles.append(aid+'.mp4')
 NOINDEX='<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">'

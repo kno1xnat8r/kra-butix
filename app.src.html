@@ -126,8 +126,13 @@ h3{font-family:var(--f-tech);font-weight:800;font-size:.85rem;letter-spacing:.14
 .tags .bandtag{position:static}
 .bandtag.anim{border-color:var(--a);color:var(--a)}
 .has-tags1 .nm,.has-tags1 .slotname{padding-right:58px}
-.has-tags2 .nm,.has-tags2 .slotname,.has-tags2 .nm + .small{padding-right:96px}
+.has-tags2 .nm,.has-tags2 .slotname,.has-tags2 .nm + .small{padding-right:100px}
+.tags{flex-direction:row!important}
+.bandtag.anim{padding:2px 7px}
 .detail-vid{display:block;width:100%;border-radius:12px;background:#fff;padding:4px;box-shadow:0 0 18px rgba(255,255,255,.25)}
+.vidwrap{position:relative}
+.playbtn{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:64px;height:64px;border-radius:50%;border:0;font-size:1.5rem;color:#fff;background:rgba(20,3,31,.8);box-shadow:0 0 0 2px #fff,0 0 18px var(--glow);display:grid;place-items:center}
+.playbtn.on{left:auto;top:auto;right:12px;bottom:12px;transform:none;width:44px;height:44px;font-size:1rem;opacity:.85}
 .picwrap{position:relative}
 .pic video{display:block;width:100%;border-radius:10px;max-height:38vh;object-fit:contain;background:#fff}
 .animbtn{position:absolute;right:10px;bottom:10px;z-index:2;font-family:var(--f-tech);font-weight:800;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;padding:10px 14px;border-radius:999px;border:0;color:#fff;background:rgba(20,3,31,.85);box-shadow:0 0 0 2px #fff,0 0 14px rgba(255,255,255,.5)}
@@ -441,11 +446,12 @@ details.panel summary::-webkit-details-marker{display:none}
 
 <script>
 /* ===================== Version ===================== */
-const APP_VERSION="4.9";
+const APP_VERSION="4.10";
 /* Ausführung: "app" (PWA auf GitHub), "offline" (Einzeldatei), "vorschau" (Claude-Testbühne). Wird beim Bauen gesetzt. */
 const BUILD="/*BUILD*/";
 const BUILD_LABEL={app:"APP",offline:"OFFLINE-DATEI",vorschau:"VORSCHAU"}[BUILD]||"ENTWICKLUNG";
 const VERSION_LOG=[
+  ["4.10","16.12.2026","Animationen laufen in jeder Pause in Schleife, „▶ Bewegung“ spielt genau einmal. Übungsdatenbank: Animation mit Play/Pause-Knopf, Kennzeichen als ▶-Symbol."],
   ["4.9","16.12.2026","Animationen: in Bereit- und Pausephase in Schleife, in der Belastung per Knopf „▶ Bewegung“. In der Übungsdatenbank mit Kennzeichen und Filter „Mit Animation“. Erste Animationen: Kreuzheben, Vorgebeugtes Rudern."],
   ["4.8","08.12.2026","Einstellungen: neuer Bereich „App-Version und Updates“ ganz oben mit „Nach Updates suchen“ und Notfall-Knopf „Update erzwingen“."],
   ["4.7","08.12.2026","iPad/iPhone: Nach dem Ändern von Vorlauf oder Reihenfolge spielt die Musik weiter (vorher blieb sie bis zum Neustart stumm)."],
@@ -566,7 +572,7 @@ document.querySelector(".skins").onclick=e=>{ const b=e.target.closest("[data-sk
 
 /* ===================== Bausteine ===================== */
 function thumbHTML(e,cls="thumb"){ const s=imgSrc(e.id); return s?`<span class="${cls}"><img src="${s}" alt="" loading="lazy"></span>`:`<span class="${cls} none">?</span>`; }
-function tagsHTML(e){ const t=[]; if(e.band) t.push('<span class="bandtag">Band</span>'); if(hasAnim(e.id)) t.push('<span class="bandtag anim">Animation</span>'); return t.length?`<span class="tags">${t.join("")}</span>`:""; }
+function tagsHTML(e){ const t=[]; if(e.band) t.push('<span class="bandtag">Band</span>'); if(hasAnim(e.id)) t.push('<span class="bandtag anim" title="Mit Animation" aria-label="Mit Animation">▶</span>'); return t.length?`<span class="tags">${t.join("")}</span>`:""; }
 const tagCls=e=>{ const n=(e.band?1:0)+(hasAnim(e.id)?1:0); return n?`has-tags${n}`:""; };
 function bandColor(e){ return BANDCOLORS[e.band.color.split("/")[0]]||"#999"; }
 function bandChip(e){ return e.band?`<span class="chip"><span class="swatch" style="background:${bandColor(e)}"></span>${esc(e.band.color)}</span>`:""; }
@@ -599,7 +605,7 @@ function showTab(t){
 }
 document.querySelector(".tabbar").onclick=e=>{ const b=e.target.closest("[data-tab]"); if(b) showTab(b.dataset.tab); };
 function openSheet(id){ $(id).hidden=false; $(id).scrollTop=0; document.body.style.overflow="hidden"; }
-function closeSheet(id){ $(id).hidden=true; if(["preview","editor","picker","detail"].every(s=>$(s).hidden)&&$("workout").hidden) document.body.style.overflow=""; }
+function closeSheet(id){ if(id==="detail"){ try{ $("dtVid")?.pause(); }catch(e){} } $(id).hidden=true; if(["preview","editor","picker","detail"].every(s=>$(s).hidden)&&$("workout").hidden) document.body.style.overflow=""; }
 document.addEventListener("click",e=>{ const c=e.target.closest("[data-close]"); if(c) closeSheet(c.dataset.close); });
 function zoom(src,alt){ if(!src) return; $("lbImg").src=src; $("lbImg").alt=alt||""; $("lightbox").hidden=false; }
 $("lightbox").onclick=()=>{ $("lightbox").hidden=true; };
@@ -747,7 +753,7 @@ function openDetail(id){
   const used=[...ORIGINALS.map((s,i)=>({...s,label:`Original ${i+1}: ${s.name}`})),...state.sessions.map(s=>({...s,label:s.name}))]
     .flatMap(s=>s.blocks.map((b,bi)=>b.includes(id)?`${s.label}, Block ${bi+1} (${b[0]===id?"A":"B"})`:null).filter(Boolean));
   $("dtBody").innerHTML=`
-    ${hasAnim(id)?`<video class="detail-vid" src="${ANIMS[id]}" autoplay loop muted playsinline aria-label="Animation ${esc(e.name)}"></video>`:""}
+    ${hasAnim(id)?`<div class="vidwrap"><video class="detail-vid" id="dtVid" src="${ANIMS[id]}#t=0.01" muted playsinline preload="auto" aria-label="Animation ${esc(e.name)}"></video><button class="playbtn" type="button" id="dtPlay" aria-label="Animation abspielen">▶</button></div>`:""}
     ${src?`<button class="detail-img" type="button" data-z><img src="${src}" alt="${esc(e.name)}"></button>`:""}
     <div class="row">${chipsHTML(e)}</div>
     <dl class="attrs"><dt>Fokus</dt><dd>${esc(e.focus)}</dd>
@@ -761,6 +767,12 @@ function openDetail(id){
       ${e.band?`<label class="field"><span class="eyebrow">Bandfarbe</span><select id="dtBand">${["Gelb","Blau","Rot","Grün","Schwarz",base.band.color].filter((v,i,a)=>a.indexOf(v)===i).map(c=>`<option ${c===e.band.color?"selected":""}>${c}</option>`).join("")}</select></label>`:""}
       <div class="row"><button class="btn" type="button" id="dtSave">Übernehmen</button>${ov?'<button class="btn ghost" type="button" id="dtReset">Auf Original zurücksetzen</button>':""}</div></div>`;
   $("dtBody").querySelector("[data-z]")?.addEventListener("click",()=>zoom(src,e.name));
+  const dv=$("dtVid");
+  if(dv){ let on=false; const btn=$("dtPlay");
+    const set=p=>{ on=p; btn.textContent=p?"❚❚":"▶"; btn.setAttribute("aria-label",p?"Animation pausieren":"Animation abspielen"); btn.classList.toggle("on",p); };
+    const toggle=()=>{ if(on){ dv.pause(); set(false); } else { dv.play().catch(()=>{}); set(true); } };
+    btn.onclick=toggle; dv.onclick=toggle;
+    dv.addEventListener("ended",()=>{ if(on){ try{ dv.currentTime=0; }catch(e){} dv.play().catch(()=>{}); } }); }
   $("dtSave").onclick=()=>{ const o={}; const r=$("dtRegion").value,i=$("dtInt").value,sp=$("dtSprung").checked;
     if(r!==base.region)o.region=r; if(i!==base.int)o.int=i; if(sp!==!!base.sprung)o.sprung=sp;
     if(e.band){ const c=$("dtBand").value; if(c!==base.band.color)o.band={...base.band,color:c}; }
@@ -990,17 +1002,20 @@ function syncMusic(){
   if(audio.paused) audio.play().catch(()=>{});
 }
 /* Animation: in Bereit- und Pausephase in Schleife, in der Belastung nur auf Knopfdruck einmal */
-let animEx=null;
-function showVid(id,loop){ const v=$("wVid"); if(v.dataset.id!==id){ v.src=ANIMS[id]; v.dataset.id=id; }
-  v.loop=loop; if(!loop){ try{ v.currentTime=0; }catch(e){} } v.hidden=false; $("wImg").hidden=true; v.play().catch(()=>{}); }
-function hideVid(){ const v=$("wVid"); try{ v.pause(); }catch(e){} v.hidden=true; $("wImg").hidden=false; }
+let animEx=null, animMode=null;   // animMode: "loop" (Pause/Bereit) oder "once" (Knopf in der Belastung)
+function showVid(id,mode){ const v=$("wVid"); animMode=mode; v.loop=false;
+  if(v.dataset.id!==id){ v.src=ANIMS[id]; v.dataset.id=id; }
+  try{ v.currentTime=0; }catch(e){} v.hidden=false; $("wImg").hidden=true; v.play().catch(()=>{}); }
+function hideVid(){ const v=$("wVid"); animMode=null; try{ v.pause(); }catch(e){} v.hidden=true; $("wImg").hidden=false; }
 function setAnim(s,e){
   animEx=e.id; const has=hasAnim(e.id);
-  if(has&&s.type!=="work") showVid(e.id,true); else hideVid();
+  if(has&&s.type!=="work") showVid(e.id,"loop"); else hideVid();
   $("wAnimBtn").hidden=!(has&&s.type==="work");
 }
-$("wAnimBtn").onclick=()=>{ if(!animEx||!hasAnim(animEx)) return; $("wAnimBtn").hidden=true; showVid(animEx,false); };
-$("wVid").addEventListener("ended",()=>{ if(!$("wVid").loop){ hideVid(); if(W.steps[W.idx]?.type==="work") $("wAnimBtn").hidden=false; } });
+$("wAnimBtn").onclick=()=>{ if(!animEx||!hasAnim(animEx)) return; $("wAnimBtn").hidden=true; showVid(animEx,"once"); };
+$("wVid").addEventListener("ended",()=>{ const v=$("wVid");
+  if(animMode==="loop"){ try{ v.currentTime=0; }catch(e){} v.play().catch(()=>{}); }
+  else if(animMode==="once"){ hideVid(); if(W.steps[W.idx]?.type==="work"&&hasAnim(animEx)) $("wAnimBtn").hidden=false; } });
 function nextWork(){ for(let i=W.idx+1;i<W.steps.length;i++) if(W.steps[i].type==="work") return W.steps[i]; return null; }
 function stepChanged(){
   const s=W.steps[W.idx];
