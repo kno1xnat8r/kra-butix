@@ -446,11 +446,12 @@ details.panel summary::-webkit-details-marker{display:none}
 
 <script>
 /* ===================== Version ===================== */
-const APP_VERSION="4.10";
+const APP_VERSION="4.11";
 /* Ausführung: "app" (PWA auf GitHub), "offline" (Einzeldatei), "vorschau" (Claude-Testbühne). Wird beim Bauen gesetzt. */
 const BUILD="/*BUILD*/";
 const BUILD_LABEL={app:"APP",offline:"OFFLINE-DATEI",vorschau:"VORSCHAU"}[BUILD]||"ENTWICKLUNG";
 const VERSION_LOG=[
+  ["4.11","16.12.2026","Animation nur vor dem ersten Durchgang einer Übung im Block. „▶ Bewegung“ spielt zweimal und ist auch in späteren Pausen da. Pause im Training hält die Animation an."],
   ["4.10","16.12.2026","Animationen laufen in jeder Pause in Schleife, „▶ Bewegung“ spielt genau einmal. Übungsdatenbank: Animation mit Play/Pause-Knopf, Kennzeichen als ▶-Symbol."],
   ["4.9","16.12.2026","Animationen: in Bereit- und Pausephase in Schleife, in der Belastung per Knopf „▶ Bewegung“. In der Übungsdatenbank mit Kennzeichen und Filter „Mit Animation“. Erste Animationen: Kreuzheben, Vorgebeugtes Rudern."],
   ["4.8","08.12.2026","Einstellungen: neuer Bereich „App-Version und Updates“ ganz oben mit „Nach Updates suchen“ und Notfall-Knopf „Update erzwingen“."],
@@ -973,8 +974,8 @@ function startWorkout(s){
   goTo(0,true); keepAwake();
 }
 function goTo(i,run=W.running){ W.idx=i; W.left=W.steps[i].dur; W.lastSec=null; stepChanged(); if(run) play(); else { render(); syncMusic(); } }
-function play(){ W.forceSync=true; W.running=true; W.end=Date.now()+W.left*1000; clearInterval(W.timer); W.timer=setInterval(tick,100); setPlayIcon(); tick(); }
-function pause(){ W.running=false; clearInterval(W.timer); W.left=Math.max(0,(W.end-Date.now())/1000); setPlayIcon(); render(); audio.pause(); }
+function play(){ if(animMode&&!$("wVid").hidden) $("wVid").play().catch(()=>{}); W.forceSync=true; W.running=true; W.end=Date.now()+W.left*1000; clearInterval(W.timer); W.timer=setInterval(tick,100); setPlayIcon(); tick(); }
+function pause(){ try{ $("wVid").pause(); }catch(e){} W.running=false; clearInterval(W.timer); W.left=Math.max(0,(W.end-Date.now())/1000); setPlayIcon(); render(); audio.pause(); }
 function tick(){
   const now=Date.now();
   while(now>=W.end){ if(W.idx>=W.steps.length-1){ finish(); return; } W.idx++; W.end+=W.steps[W.idx].dur*1000; W.lastSec=null; stepChanged(); }
@@ -1007,15 +1008,21 @@ function showVid(id,mode){ const v=$("wVid"); animMode=mode; v.loop=false;
   if(v.dataset.id!==id){ v.src=ANIMS[id]; v.dataset.id=id; }
   try{ v.currentTime=0; }catch(e){} v.hidden=false; $("wImg").hidden=true; v.play().catch(()=>{}); }
 function hideVid(){ const v=$("wVid"); animMode=null; try{ v.pause(); }catch(e){} v.hidden=true; $("wImg").hidden=false; }
+/* Schleife nur in der Pause bzw. Bereit-Phase vor dem ersten Durchgang der Übung im Block
+   (Übung A: vor Runde 1, Übung B: vor Runde 2). Sonst Standbild mit Knopf "Bewegung" (spielt 2-mal). */
+let animLeft=0;
 function setAnim(s,e){
-  animEx=e.id; const has=hasAnim(e.id);
-  if(has&&s.type!=="work") showVid(e.id,"loop"); else hideVid();
-  $("wAnimBtn").hidden=!(has&&s.type==="work");
+  animEx=e.id; const has=hasAnim(e.id), ref=s.type==="work"?s:nextWork();
+  const auto=has&&s.type!=="work"&&ref&&ref.round<=2;
+  if(auto) showVid(e.id,"loop"); else hideVid();
+  $("wAnimBtn").hidden=!(has&&!auto);
+  if(auto&&!W.running) try{ $("wVid").pause(); }catch(err){}
 }
-$("wAnimBtn").onclick=()=>{ if(!animEx||!hasAnim(animEx)) return; $("wAnimBtn").hidden=true; showVid(animEx,"once"); };
+$("wAnimBtn").onclick=()=>{ if(!animEx||!hasAnim(animEx)) return; $("wAnimBtn").hidden=true; animLeft=2; showVid(animEx,"once"); if(!W.running) try{ $("wVid").pause(); }catch(e){} };
 $("wVid").addEventListener("ended",()=>{ const v=$("wVid");
   if(animMode==="loop"){ try{ v.currentTime=0; }catch(e){} v.play().catch(()=>{}); }
-  else if(animMode==="once"){ hideVid(); if(W.steps[W.idx]?.type==="work"&&hasAnim(animEx)) $("wAnimBtn").hidden=false; } });
+  else if(animMode==="once"){ animLeft--; if(animLeft>0){ try{ v.currentTime=0; }catch(e){} v.play().catch(()=>{}); }
+    else { hideVid(); if(hasAnim(animEx)) $("wAnimBtn").hidden=false; } } });
 function nextWork(){ for(let i=W.idx+1;i<W.steps.length;i++) if(W.steps[i].type==="work") return W.steps[i]; return null; }
 function stepChanged(){
   const s=W.steps[W.idx];
